@@ -346,6 +346,57 @@ def tower(w, h, seed):
     return rows
 S['tower0']=tower(16,44,3)
 S['tower1']=tower(20,58,4)
+
+# beschaedigte Hochhaeuser: Stufe 1 abgebrochene Ecke und Brandloecher, Stufe 2 oberes Drittel weg
+def tower_damage(rows, lvl, seed):
+    random.seed(seed)
+    h=len(rows); w=len(rows[0])
+    g=[list(r) for r in rows]
+    cut = h*(12 if lvl==1 else 36)//100
+    for x in range(w):
+        if lvl==1:
+            c = max(0, cut - abs(x-(w-1))*cut//(w//2+1)) + random.randint(0,1)   # Ecke rechts oben
+        else:
+            c = cut + random.randint(-3,3) + (2 if x%5==2 else 0)
+        c=max(0,min(h-2,c))
+        for y in range(c): g[y][x]='.'
+        if c>0 and c<h:
+            g[c][x] = random.choice('8a8b')                   # Bruchkante
+    holes = 3 if lvl==1 else 7
+    for k in range(holes):
+        cy=random.randint(cut+2, h-6); cx=random.randint(1,w-4)
+        for yy in range(cy,cy+3):
+            for xx in range(cx,cx+3):
+                if g[yy][xx]!='.': g[yy][xx]= 'a' if (xx+yy)%3 else 'b'
+        if g[cy-1][cx+1]!='.': g[cy-1][cx+1]='c'
+    # Flammen an der Bruchkante
+    for k in range(2 if lvl==1 else 5):
+        x=random.randint(1,w-2)
+        for y in range(h):
+            if g[y][x]!='.':
+                if y>0: g[y-1][x]='b'
+                if y>1 and random.random()<0.6: g[y-2][x]='c'
+                break
+    return [''.join(r) for r in g]
+for n,sd in (('tower0',31),('tower1',41)):
+    S[n+'_d1']=tower_damage(S[n],1,sd)
+    S[n+'_d2']=tower_damage(S[n],2,sd+5)
+# eigene Tankstelle neben der Landebahn: zwei Tanks, Zapfsaeule, Haeuschen mit Schild
+tank=["..dddd..",".d9999d.","d999999d","d999999d","d999999d","d444444d","d999999d","d999999d","d999999d","8d9999d8","88dddd88"]
+hut=["...........","33333333333","37777777773","37aa7cc7aa3","37aa7cc7aa3","37777777773","3777aaa7773","3777aaa7773","3777aaa7773"]
+dep=[]
+for y in range(13):
+    t = tank[y-2] if y>=2 else "........"
+    hh = hut[y-4] if y>=4 else "..........."
+    pump = "..bb." if y>=8 else (".." + ("8" if y>=6 else ".") + "..")
+    sign = "bbbbbb" if y in (0,2) else ("b9999b" if y==1 else ("..8..." if y<5 else "......"))
+    row = t + "..." + t + pump + hh
+    dep.append(row)
+dep[0]=dep[0][:26]+"bbbbbb"; dep[1]=dep[1][:26]+"b9999b"; dep[2]=dep[2][:26]+"bbbbbb"; dep[3]=dep[3][:29]+"8"+dep[3][30:]
+dep[4]=dep[4][:29]+"8"+dep[4][30:]
+dep=[r.ljust(35,".") for r in dep]
+dep.append("8"*35)
+S['depot']=dep
 S['ruin0']=[
 "....8...........8.......",
 "..887..8d....7.887..d...",

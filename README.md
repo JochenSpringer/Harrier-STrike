@@ -8,11 +8,11 @@ Gebirge, eine feindliche Stellung und eine Stadt und landest am Ende auf dem zwe
 
 ## Spielen
 
-Die fertigen Dateien liegen im Ordner [`release/v0.9`](release/v0.9):
+Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.10`](release/v0.10) (ältere Versionen daneben):
 
 - `HARRIER.PRG`: das Programm. Doppelklick im Desktop genügt, es schaltet selbst auf niedrige Auflösung.
 - `HARRIER.ST`: Disketten-Image (720 KB) mit Programm, `LIESMICH.TXT` und Quelltext im Ordner `QUELLE`.
-- `HARRIER-STRIKE-v0.9.zip`: alles zusammen mit Anleitung und Bildern.
+- `HARRIER-STRIKE-v0.10.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
 
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten.
 
@@ -35,6 +35,7 @@ Für das Disketten-Image kommen `hmsa` (aus Hatari) und `mtools` dazu.
 
 ```sh
 sh src/build.sh          # erzeugt src/HARRIER.PRG
+python3 src/horn.py      # nur nötig, wenn das Nebelhorn-Sample neu gewandelt werden soll (braucht ffmpeg)
 sh disk/mkdisk.sh        # erzeugt disk/HARRIER.ST
 ```
 
@@ -46,12 +47,15 @@ Weitere Schalter sind `TESTLEVEL`, `TESTSCORE`, `TESTWEATHER`, `TESTNIGHT`, `TES
 | Datei | Inhalt |
 |---|---|
 | `src/main.c` | Spiel: Gelände, Objekte, Wetter, Anzeige, Titel, Bestenliste |
-| `src/sys.s` | 68000-Assembler: Start, Interrupts (VBL, Timer B, IKBD), Grafikroutinen, GEMDOS, Division |
+| `src/sys.s` | 68000-Assembler: Start, Interrupts (VBL, Timer B, Timer D für Samples, IKBD), Grafikroutinen, GEMDOS, Division |
 | `src/gfx.py` → `gfx.h` | Grafiken als ASCII-Bilder und prozedural erzeugt |
 | `src/music.py` → `music.h` | Titelmusik für den YM2149 |
+| `src/horn.py` → `horn.h` | Nebelhorn-Sample (aus `music/nebelhorn.mp3`) für die Wiedergabe über zwei YM-Kanäle |
 | `src/link.ld`, `src/mkprg.py` | Linken bei Basis 0 und 65536, Relocation-Tabelle aus dem Unterschied, TOS-PRG schreiben |
 | `disk/` | `LIESMICH.TXT` und Skript für das Disketten-Image |
 | `music/titelmusik.mp3` | Aufnahme der Titelmusik aus dem Emulator |
+| `music/nebelhorn.mp3` | Ausgangs-Sample für das Nebelhorn |
+| `music/fluggeraeusch.mp3`, `music/nebelhorn-im-spiel.mp3` | Aufnahmen von Triebwerk und Nebelhorn aus dem Emulator |
 
 Getestet in Hatari 2.4 mit EmuTOS 1.3. Auf echter Hardware mit TOS 1.04 ist das Spiel noch nicht getestet.
 
@@ -64,3 +68,5 @@ Harrier STrike ist ein eigenständiges Spiel mit eigener Grafik, eigenen Levels 
 | ![Stadt](docs/screenshots/screenshot-stadt.png) | ![Gewitter](docs/screenshots/screenshot-gewitter.png) |
 | ![Nacht](docs/screenshots/screenshot-nacht.png) | ![Nebel](docs/screenshots/screenshot-nebel.png) |
 | ![Brücke](docs/screenshots/screenshot-bruecke-stuerzt.png) | ![Träger](docs/screenshots/screenshot-traeger.png) |
+| ![Landebahn](docs/screenshots/screenshot-landebahn.png) | ![Tankstelle zerstört](docs/screenshots/screenshot-tankstelle-zerstoert.png) |
+| ![Hochhaus beschädigt](docs/screenshots/screenshot-hochhaus-beschaedigt.png) | ![Bestenliste](docs/screenshots/screenshot-bestenliste.png) |

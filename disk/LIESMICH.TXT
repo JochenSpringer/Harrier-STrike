@@ -1,4 +1,4 @@
-HARRIER STRIKE 0.9
+HARRIER STRIKE 0.10
 
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
@@ -20,3 +20,7 @@ Brueckeneinsturz und Traeger-Untergang ohne Ruckeln, Traeger sinkt schneller.
 Neu in 0.9: Titel "Harrier STrike", Bestenliste auf dem Titelbild,
 Nacht und Nebel ab Stufe 2 (Nebelhoerner), Stadt vor dem Ziel, 30 Bomben,
 Schiffe feuern oefter Lenkraketen.
+Neu in 0.10: "ST" im Titel tiefrot, Nebelhorn als echtes Sample (lauter),
+Grafikfehler beim Bombardieren des Traegers behoben, laengere Landebahn
+mit Tankstelle (zerbombt: Explosion, Krater in der Bahn, kein Sprit mehr),
+Hochhaeuser: 2 Treffer beschaedigen, der 3. sprengt; neues Fluggeraeusch.

@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 SRC=../src
 rm -rf q HARRIER.ST
 mkdir q
-for f in build.sh gfx.h gfx.py link.ld main.c mkprg.py music.h music.py sys.s; do
+for f in build.sh gfx.h gfx.py horn.h horn.py link.ld main.c mkprg.py music.h music.py sys.s; do
   sed 's/\r$//;s/$/\r/' "$SRC/$f" > "q/$(echo "$f" | tr a-z A-Z)"
 done
 sed 's/\r$//;s/$/\r/' LIESMICH.TXT > q/LIESMICH.TXT

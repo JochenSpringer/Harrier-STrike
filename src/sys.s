@@ -118,6 +118,20 @@ hw_install:
 	move.b	0xfffffa17.w,old_vr
 	move.b	0xfffffa19.w,old_tacr
 	move.b	0xfffffa1f.w,old_tadr
+	move.l	0x110.w,old_td
+	move.b	0xfffffa09.w,old_ierb
+	move.b	0xfffffa15.w,old_imrb
+	move.b	0xfffffa1d.w,old_tcdcr
+	move.b	0xfffffa25.w,old_tddr
+	bclr	#4,0xfffffa09.w		| Timer D (Sample) erst bei Bedarf an
+	move.l	#tdisr,0x110.w
+	move.b	0xfffffa1d.w,%d0
+	and.b	#0xf0,%d0
+	move.b	%d0,0xfffffa1d.w	| Timer D stoppen
+	move.b	#125,0xfffffa25.w	| 2457600/4/125 = 4915 Hz
+	or.b	#1,%d0
+	move.b	%d0,0xfffffa1d.w
+	bset	#4,0xfffffa15.w
 	clr.b	0xfffffa19.w
 	clr.b	0xfffffa1f.w
 	move.b	#7,0xfffffa19.w		| Timer A frei laufend, /200
@@ -142,6 +156,11 @@ hw_restore:
 	clr.b	0xfffffa19.w
 	move.b	old_tadr,0xfffffa1f.w
 	move.b	old_tacr,0xfffffa19.w
+	move.b	old_ierb,0xfffffa09.w
+	move.b	old_imrb,0xfffffa15.w
+	move.b	old_tcdcr,0xfffffa1d.w
+	move.b	old_tddr,0xfffffa25.w
+	move.l	old_td,0x110.w
 	move.l	old_vbl,0x70.w
 	move.l	old_acia,0x118.w
 	move.l	old_tb,0x120.w
@@ -182,6 +201,42 @@ vbl:
 	move.l	old_vbl,-(%sp)
 	rts
 1:	rte
+
+| Timer D: ein Sample-Wert (Index*8) -> zwei YM-Lautstaerken (Kanal A und B)
+tdisr:
+	move.l	%a0,-(%sp)
+	move.l	%d0,-(%sp)
+	move.l	smp_ptr,%a0
+	moveq	#0,%d0
+	move.b	(%a0)+,%d0
+	move.l	%a0,smp_ptr
+	lea	smp_tab,%a0
+	add.w	%d0,%a0
+	move.l	(%a0)+,0xffff8800.w
+	move.l	(%a0),0xffff8800.w
+	subq.w	#1,smp_cnt
+	bne.s	1f
+	bclr	#4,0xfffffa09.w
+1:	move.l	(%sp)+,%d0
+	move.l	(%sp)+,%a0
+	bclr	#4,0xfffffa11.w
+	rte
+
+| void smp_start(const u8 *p, short n)
+	.globl	smp_start
+smp_start:
+	move.w	%sr,-(%sp)
+	move.w	#0x2700,%sr
+	move.l	6(%sp),smp_ptr
+	move.w	12(%sp),smp_cnt
+	bset	#4,0xfffffa09.w
+	move.w	(%sp)+,%sr
+	rts
+	.globl	smp_stop
+smp_stop:
+	bclr	#4,0xfffffa09.w
+	clr.w	smp_cnt
+	rts
 
 timerb:
 	move.l	%a0,-(%sp)
@@ -444,6 +499,15 @@ old_imra:	.space	1
 old_tbcr:	.space	1
 old_tbdr:	.space	1
 old_vr:		.space	1
+old_ierb:	.space	1
+old_imrb:	.space	1
+old_tcdcr:	.space	1
+old_tddr:	.space	1
+	.even
+old_td:		.space	4
+	.globl	smp_ptr, smp_cnt
+smp_ptr:	.space	4
+smp_cnt:	.space	2
 old_tacr:	.space	1
 old_tadr:	.space	1
 	.globl	vbl_ta
