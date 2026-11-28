@@ -397,6 +397,51 @@ dep[4]=dep[4][:29]+"8"+dep[4][30:]
 dep=[r.ljust(35,".") for r in dep]
 dep.append("8"*35)
 S['depot']=dep
+
+# Wasserfontaene (Bombe ins Meer), 4 Phasen, Unterkante = Wasserlinie
+def splash(h, spread, seed, drops):
+    random.seed(seed)
+    w=16; g=[['.']*w for _ in range(24)]
+    for y in range(24-h, 24):
+        t=(y-(24-h))/max(1,h-1)          # 0 oben .. 1 unten
+        half=2+int((1-t)*spread*(0.6 if h<12 else 1.0))+int(t*1.5)
+        for x in range(8-half, 8+half):
+            if random.random()<0.85: g[y][x]= '9' if (x+y)%3 else 'd'
+    for k in range(drops):
+        x=random.randint(1,14); y=random.randint(max(0,24-h-6),23-h//2)
+        g[y][x]='9'
+    return [''.join(r) for r in g]
+S['splash0']=splash(7,4,1,3)
+S['splash1']=splash(16,4,2,6)
+S['splash2']=splash(22,5,3,10)
+S['splash3']=splash(12,6,4,14)
+# Blas des Wals: V-foermiger Spruehnebel
+def spout(h, seed):
+    random.seed(seed)
+    w=14; g=[['.']*w for _ in range(16)]
+    for y in range(16-h,16):
+        t=(16-y)/h
+        for side in (-1,1):
+            cx=7+side*int(t*5)
+            for x in (cx-1,cx,cx+1):
+                if 0<=x<w and random.random()<0.7: g[y][x]= '9' if random.random()<0.7 else 'd'
+    return [''.join(r) for r in g]
+S['spout0']=spout(5,7)
+S['spout1']=spout(11,8)
+S['spout2']=spout(15,9)
+# Wal (eigene Gestaltung): Ruecken mit Finne, Kopf links, Auge, Blasloch
+S['whale']=[
+"..........................d.............",
+"..............ddddd......dff............",
+"..........dddfffffffffffffffff..........",
+".......ddffffffffffffffffffffffff.......",
+".....dffffff2fffffffffffffffffffff2f....",
+"...dffffffffffffffffffffffffffffffff2...",
+"..dfafffffffffffffffffffffffffffffffff..",
+".dffffffffffffffffffffffffffffffffffff2f",
+"dddddddddddddddddddddddddddddddddddddddd",
+"d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d.",
+]
 S['ruin0']=[
 "....8...........8.......",
 "..887..8d....7.887..d...",
@@ -432,7 +477,7 @@ S['moon']=[
 S['twinkle']=["9"]
 
 # Sinkende Schiffe: Bug (links) taucht zuerst ab
-NSINK=14
+NSINK=8   # Speicher: 8 Phasen, je 16 Bilder
 def sink_frames(name, wl, P):
     src=S.get(name+'_d',S[name]); h=len(src); w=max(len(r) for r in src)
     src=[r.ljust(w,'.') for r in src]

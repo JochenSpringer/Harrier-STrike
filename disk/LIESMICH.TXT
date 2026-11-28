@@ -1,4 +1,4 @@
-HARRIER STRIKE 0.10
+HARRIER STRIKE 0.11
 
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
@@ -24,3 +24,7 @@ Neu in 0.10: "ST" im Titel tiefrot, Nebelhorn als echtes Sample (lauter),
 Grafikfehler beim Bombardieren des Traegers behoben, laengere Landebahn
 mit Tankstelle (zerbombt: Explosion, Krater in der Bahn, kein Sprit mehr),
 Hochhaeuser: 2 Treffer beschaedigen, der 3. sprengt; neues Fluggeraeusch.
+Neu in 0.11: neues Titelbild ("ST" mittig, "rike" kursiv, NEBELSOFT forever),
+Namenseingabe im gleichen Stil, Bomben zerstoeren auch Flugzeuge,
+Wasserfontaenen bei Bomben ins Meer, Wal bei gutem Wetter (nicht
+abschiessen: -300 Punkte).

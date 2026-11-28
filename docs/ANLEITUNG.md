@@ -1,14 +1,14 @@
-# Harrier STrike – Version 0.10
+# Harrier STrike – Version 0.11
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
 Wälder, Gebirge und eine feindliche Stellung und landest am Ende auf dem zweiten Träger.
 
 ## Dateien
-- `HARRIER.PRG` – das Programm (100 KB, braucht ca. 410 KB freien Speicher, läuft in Hatari mit 512 KB)
+- `HARRIER.PRG` – das Programm (93 KB, braucht ca. 400 KB freien Speicher, läuft in Hatari mit 512 KB)
 - `HARRIER.ST` – Disketten-Image 720 KB (doppelseitig) mit `HARRIER.PRG`, `LIESMICH.TXT` und dem Quelltext im Ordner `QUELLE` (Atari-Zeilenenden CR/LF)
 - `quelltext/` – kompletter Quelltext: `main.c` (Spiel), `sys.s` (68000-Assembler: Start, Interrupts, Grafik, Tonzugriff), `gfx.py`/`gfx.h` (Grafiken), `music.py`/`music.h` (Titelmusik), `horn.py`/`horn.h` (Nebelhorn-Sample), `link.ld`, `mkprg.py` (PRG-Erzeugung), `build.sh`
-- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`
+- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`
 - `titelmusik.mp3` – Aufnahme der Titelmusik aus dem Emulator
 - `fluggeraeusch.mp3`, `nebelhorn-im-spiel.mp3` – Aufnahmen des neuen Triebwerksgeräuschs und des Nebelhorns aus dem Emulator
 
@@ -33,6 +33,14 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 0.11
+- **Neues Titelbild:** „ST“ steht groß und tiefrot mittig unter „HARRIER“, „rike“ folgt klein, kursiv und hell rechts darunter. Es liest sich weiter als „STrike“. Oben links steht „NEBELSOFT forever“.
+- **Namenseingabe für die Bestenliste** zeigt den Schriftzug jetzt genauso wie das Titelbild (vorher fehlten dort die roten Farben).
+- **Bomben treffen auch Flugzeuge:** Fällt eine Bombe auf einen Abfangjäger oder Hubschrauber, ist er zerstört (gleiche Punkte wie mit der Kanone).
+- **Wasserfontänen:** Bomben, die ins Meer fallen, lassen eine Fontäne hochspritzen, mit Platschgeräusch.
+- **Wal:** Bei gutem Wetter (klar oder bewölkt, nicht nachts, nicht im Nebel, kein Gewitter) taucht über dem Meer ab und zu ein Wal auf. Er bläst zweimal eine Fontäne (Zischen) und blubbert beim Auf- und Abtauchen. Wer ihn mit Kanone oder Bombe trifft, verliert 300 Punkte.
+- Speicher: Die Phasen beim Sinken der Schiffe sind jetzt halb so viele (gleiche Dauer), damit das Spiel trotz neuer Grafik weiter in 512 KB passt.
 
 ## Neu in 0.10
 - **„ST“ im Titel jetzt tiefrot** (mit schwarzem Schatten).
@@ -109,7 +117,7 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 
 ## Annahmen und Grenzen
 - Getestet in Hatari 2.4.1 als ST mit 512 KB und EmuTOS 1.3 (deutsch), von Festplatte und vom Disketten-Image. Ein echtes TOS 1.04 bzw. echte Hardware habe ich nicht getestet; es werden nur dokumentierte TOS-Aufrufe und Standard-Hardware (Shifter, MFP, ACIA, YM2149) benutzt.
-- Speicher: Programm und Daten belegen rund 410 KB. In Hatari mit 512 KB läuft es. Auf einem echten 520 ST mit TOS im RAM oder vielen Accessories könnte es knapp werden.
+- Speicher: Programm und Daten belegen rund 400 KB. In Hatari mit 512 KB läuft es. Auf einem echten 520 ST mit TOS im RAM oder vielen Accessories könnte es knapp werden.
 - Nur Farbmonitor (niedrige Auflösung), kein SM124.
 - Eine Levelkarte, die mit jeder Stufe dichter besetzt und schneller wird.
 - Die Bestenliste wird nur beim Beenden über Esc gespeichert, nicht beim Ausschalten oder Reset.

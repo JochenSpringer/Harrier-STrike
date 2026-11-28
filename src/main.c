@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.10"
+#define HS_VERSION "0.11"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -65,7 +65,7 @@ enum { T_SEA, T_BEACH, T_GRASS, T_FOREST, T_ROCK, T_SNOW, T_DECK, T_ISLAND,
        T_PAD, T_BASE, T_BRIDGE, T_CITY };
 
 enum { O_NONE, O_TANK, O_FLAK, O_RADAR, O_FUEL, O_BUNKER, O_SHIP, O_LAUNCHER, O_JEEP, O_HOUSE, O_TOWER, O_CRUISER, O_JET, O_HELI, O_AMINE, O_GMISSILE,
-       O_MISSILE, O_SHELL, O_BOMB, O_BULLET, O_EXPLO, O_STAR, O_SMOKE, O_WRECK, O_MAST, O_PARKED, O_DEBRIS, O_CHUTE, O_RUIN, O_DEPOT };
+       O_MISSILE, O_SHELL, O_BOMB, O_BULLET, O_EXPLO, O_STAR, O_SMOKE, O_WRECK, O_MAST, O_PARKED, O_DEBRIS, O_CHUTE, O_RUIN, O_DEPOT, O_SPLASH, O_WHALE };
 
 static const u16 palette[16] = {
     0x257, 0x013, 0x136, 0x764, 0x250, 0x130, 0x420, 0x543,
@@ -129,7 +129,7 @@ static void music_tick(void)
     psg(8, (u8)(mus_vb >> 1));
 }
 
-static volatile short thunder_d, thunder_t;   /* Donner: Verzoegerung, Dauer */
+static volatile short thunder_d, thunder_t, blow_t, splash_t;   /* Donner: Verzoegerung, Dauer */
 static volatile short horn_on;                 /* Nebelhorn-Sample laeuft (Kanaele A+B) */
 static u8 cur_mix = 0xff;
 static void set_mix(u8 m) { if (m != cur_mix) { cur_mix = m; psg(7, (u8)((psg_r7 & 0xc0) | m)); } }
@@ -157,7 +157,7 @@ void sound_tick(void)
         per = (u16)(eng_per + ((wob & 3) == 0 ? 6 : (wob & 3) == 2 ? -6 : 0));   /* Turbinenflattern */
         psg(0, (u8)per); psg(1, (u8)(per >> 8));
         psg(8, snd_engine_vol);
-        if (!sfx_c_t && !sfx_click && !thunder_t) psg(6, snd_engine_noise);
+        if (!sfx_c_t && !sfx_click && !thunder_t && !blow_t && !splash_t) psg(6, snd_engine_noise);
     }
     /* Kanal B: Effekte */
     if (horn_on) {
@@ -171,6 +171,10 @@ void sound_tick(void)
         case 4: sfx_b_per = (u16)(0x200 - (sfx_b_t & 0x30) * 4); psg(9, 11); break; /* Warnung */
         case 5: sfx_b_per = (u16)(0x40 + (sfx_b_t & 12) * 4); psg(9, 13); break; /* Jubel */
         case 6: sfx_b_per -= 12; psg(9, (u8)(8 + (sfx_b_t >> 3))); break;      /* Raketenstart */
+        case 7: { static u16 bs = 7;                                        /* Blubbern */
+            bs = (u16)(bs * 25173 + 13849);
+            if ((sfx_b_t & 1) == 0) sfx_b_per = (u16)(0x200 + (bs >> 7));
+            psg(9, (u8)((sfx_b_t & 3) == 3 ? 0 : 12)); break; }
         }
         psg(2, (u8)sfx_b_per);
         psg(3, (u8)(sfx_b_per >> 8));
@@ -190,6 +194,16 @@ void sound_tick(void)
         sfx_c_t--;
         psg(6, (u8)(31 - (sfx_c_t >> 2)));
         psg(10, (u8)(sfx_c_t > 30 ? 15 : sfx_c_t >> 1));
+    } else if (splash_t > 0) {    /* Platschen: helles, kurzes Rauschen */
+        splash_t--;
+        psg(6, (u8)(4 + (12 - splash_t) / 2));
+        psg(10, (u8)(splash_t > 8 ? 14 : splash_t + 5));
+        if (!splash_t) psg(10, 0);
+    } else if (blow_t > 0) {      /* Blas des Wals: zischendes Pusten */
+        blow_t--;
+        psg(6, 2);
+        psg(10, (u8)(blow_t > 18 ? 13 : (blow_t * 13) / 18));
+        if (!blow_t) psg(10, 0);
     } else if (thunder_t > 0) {   /* Donner: tiefes, rollendes Rauschen */
         short v;
         thunder_t--;
@@ -207,6 +221,7 @@ static void sfx_b(short kind, short t, u16 per)
 }
 static void sfx_explo(short t) { if (t > sfx_c_t) sfx_c_t = t; }
 static void sfx_knack(void) { sfx_click = 3; }
+static void sfx_splash(void) { splash_t = 12; }
 
 static void sound_init(void)
 {
@@ -291,6 +306,25 @@ static void put_big(u8 *scr, short x, short y, const char *s, short sx, short sy
                         for (i = 0; i < sx; i++)
                             plot(scr, x + b * sx + i, y + r * sy + j, (r >= 4) ? c2 : c);
         x += 8 * sx;
+    }
+}
+
+/* kleine Kursivschrift (2x2), oben nach rechts geneigt */
+static void put_slant(u8 *scr, short x, short y, const char *s, short c, short c2)
+{
+    while (*s) {
+        const u8 *f = font8[(u8)*s++];
+        short r, b, j;
+        for (r = 0; r < 8; r++)
+            for (j = 0; j < 2; j++) {
+                short yy = r * 2 + j, off = (15 - yy) / 3;
+                for (b = 0; b < 8; b++)
+                    if (f[r] & (0x80 >> b)) {
+                        plot(scr, x + off + b * 2, y + yy, (r >= 4) ? c2 : c);
+                        plot(scr, x + off + b * 2 + 1, y + yy, (r >= 4) ? c2 : c);
+                    }
+            }
+        x += 16;
     }
 }
 
@@ -910,6 +944,8 @@ static const u16 *spr_of(short type)
     case O_TOWER: return spr_tower0;
     case O_RUIN: return spr_ruin0;
     case O_DEPOT: return spr_depot;
+    case O_SPLASH: return spr_splash0;
+    case O_WHALE: return spr_whale;
     case O_DEBRIS: return spr_debris;
     case O_CHUTE: return spr_pilot;
     case O_AMINE: return spr_amine0;
@@ -1110,6 +1146,7 @@ static const u16 sky_tab[7][30] = {
     { 0x000, 0x000, 0x333, 0x333, 0x333, 0x333, 0x444, 0x444, 0x444, 0x444, 0x444, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555, 0x555 },
     { 0x000, 0x000, 0x000, 0x111, 0x111, 0x111, 0x111, 0x222, 0x222, 0x222, 0x222, 0x222, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333, 0x333 } };
 static const u16 *const bolt_spr[4] = { spr_bolt0, spr_bolt1, spr_bolt2, spr_bolt3 };
+static short whale_timer;
 static short wx_sky, wx_ncloud, wx_dark, wx_bolt_min, wx_bolt_rnd, wx_night, wx_fog, horn_cool;
 
 /* Palette: 0 normal, 1 Nacht (abgedunkelt), 2 Nebel (zum Grau hin), 3 beides.
@@ -1180,6 +1217,10 @@ static void set_weather(void)
     set_pal((short)(wx_night ? (wx_fog ? 3 : 1) : (wx_fog ? 2 : 0)));
     set_sky(wx_sky);
     horn_cool = 60;
+    whale_timer = (short)(120 + rndr(200));
+#ifdef TESTWHALE
+    whale_timer = 30;
+#endif
 }
 
 static void crash(void);
@@ -1388,6 +1429,40 @@ static void carrier_update(void)
                 show_msg("TR\x8eGER VERLOREN - SPIEL VORBEI", 110);
             }
         }
+    }
+}
+
+/* Fontaene, wenn eine Bombe ins Wasser faellt */
+static void water_splash(short x)
+{
+    obj_t *sp = new_obj(O_SPLASH, x, 199 - SEA_H - 22);
+    if (sp) { sp->fy = 0; sp->t = 0; }
+    sfx_splash();
+}
+/* Wal getroffen: taucht ab, 300 Punkte Abzug */
+static void whale_hit(obj_t *w)
+{
+    water_splash(w->x + 12);
+    w->type = O_NONE;
+    score = score > 300 ? score - 300 : 0; hud_dirty = 2;
+    show_msg("DEN WAL GETROFFEN! -300", 100);
+}
+/* gelegentlich ein Wal bei gutem Wetter */
+static void whale_maybe(void)
+{
+    short i, wx;
+    if (wx_sky > 1 || wx_night || wx_fog || pstate != P_FLY) return;
+    if (--whale_timer > 0) return;
+    whale_timer = (short)(350 + rndr(400));
+    for (i = 0; i < MAXOBJ; i++) if (objs[i].type == O_WHALE) return;
+    wx = (short)(camx + 180 + rndr(100));
+    if (wx + 48 >= LEVEL_PX) return;
+    for (i = -8; i < 48; i += 4) if (tmap[wx + i] != T_SEA) { whale_timer = 40; return; }
+    for (i = 0; i < MAXOBJ; i++)
+        if ((objs[i].type == O_SHIP || objs[i].type == O_CRUISER) && objs[i].x > wx - 60 && objs[i].x < wx + 80) { whale_timer = 40; return; }
+    {
+        obj_t *o = new_obj(O_WHALE, wx, 199 - SEA_H + 2);
+        if (o) o->t = 0;
     }
 }
 
@@ -1624,10 +1699,10 @@ static void update_objects(void)
             if (o->y + o->h >= ground_y(o->x + o->w / 2)) o->type = O_NONE;
             break;
         case O_WRECK: {
-            short k = (short)(++o->t / 8);
+            short k = (short)(++o->t / 14);
             if (k >= SINK_N) { o->type = O_NONE; break; }
             o->spr = o->hp ? spr_cruiser_sink[k] : spr_ship_sink[k];
-            if ((o->t & 7) == 0 && k < SINK_N - 4) {
+            if ((o->t & 7) == 0 && k < SINK_N - 2) {
                 obj_t *sm = new_obj(O_SMOKE, o->x + o->w / 2 + rndr(o->w / 3), o->y + (o->hp ? 10 : 8) - k);
                 if (sm) sm->t = 16;
             }
@@ -1651,9 +1726,10 @@ static void update_objects(void)
                 short k;
                 for (k = 0; k < MAXOBJ; k++) {
                     obj_t *e = &objs[k];
-                    if ((!is_enemy(e->type) && e->type != O_CHUTE) || e->type == O_BUNKER) continue;
+                    if ((!is_enemy(e->type) && e->type != O_CHUTE && e->type != O_WHALE) || e->type == O_BUNKER) continue;
                     if (overlap(o->x, o->y, 6, 2, e->x, e->y, e->w, e->h)) {
                         o->type = O_NONE;
+                        if (e->type == O_WHALE) { whale_hit(e); break; }
                         if (e->type == O_CHUTE) {
                             obj_t *st = new_obj(O_STAR, e->x + 2, e->y + 4);
                             if (st) st->t = 8;
@@ -1672,12 +1748,24 @@ static void update_objects(void)
             o->fy += 5;
             o->y += o->fy >> 4;
             o->x += o->vx;
+            {   /* Bombe trifft Flugzeug oder Hubschrauber */
+                short k;
+                for (k = 0; k < MAXOBJ; k++) {
+                    obj_t *e = &objs[k];
+                    if ((e->type == O_JET || e->type == O_HELI) && overlap(o->x, o->y, o->w, o->h, e->x, e->y, e->w, e->h)) {
+                        o->type = O_NONE; kill_obj(e); hud_dirty = 2; break;
+                    }
+                }
+                if (o->type == O_NONE) break;
+            }
             if (o->y + 3 >= ground_y(o->x + 2)) {
-                short k, bx = o->x + 2;
+                short k, bx = o->x + 2, sea = (tmap[bx] == T_SEA);
                 o->type = O_NONE;
                 if (tmap[bx] == T_BRIDGE) destroy_bridge(bx);
                 if (tmap[bx] == T_DECK || tmap[bx] == T_ISLAND) carrier_hit(bx);
-                explode_at(bx - 8, ground_y(bx) - 12, 0);
+                if (!sea) explode_at(bx - 8, ground_y(bx) - 12, 0);
+                for (k = 0; k < MAXOBJ; k++)
+                    if (objs[k].type == O_WHALE && bx > objs[k].x - 4 && bx < objs[k].x + objs[k].w + 4) { whale_hit(&objs[k]); sea = 0; }
                 if (depot_ok && bx > depot_x - 6 && bx < depot_x + 41) depot_blast();
                 for (k = 0; k < MAXOBJ; k++) {   /* eigene geparkte Harrier */
                     obj_t *e = &objs[k];
@@ -1695,12 +1783,41 @@ static void update_objects(void)
                     if (bx > e->x - 10 && bx < e->x + e->w + 10 && e->y + e->h > ground_y(bx) - 16) {
                         if (e->type == O_BUNKER && --e->hp > 0) continue;
                         if (e->type == O_TOWER) { tower_hit(e); continue; }
+                        sea = 0;
                         if (e->type == O_CRUISER) { e->hp -= 3; if (e->hp > 0) { explode_at(bx - 8, e->y - 6, 1); continue; } }
                         kill_obj(e);
                     }
                 }
+                if (sea) water_splash(bx - 8);
             }
             break;
+        case O_SPLASH:   /* fy 0: Fontaene, fy 1: Blas des Wals */
+            o->t++;
+            if (o->fy == 0) {
+                short k = (short)(o->t / 3);
+                if (k >= 4) { o->type = O_NONE; break; }
+                o->spr = k == 0 ? spr_splash0 : k == 1 ? spr_splash1 : k == 2 ? spr_splash2 : spr_splash3;
+            } else {
+                short k = (short)(o->t / 3);
+                if (k >= 8) { o->type = O_NONE; break; }
+                o->spr = (k == 0 || k == 7) ? spr_spout0 : (k == 1 || k == 6) ? spr_spout1 : spr_spout2;
+            }
+            break;
+        case O_WHALE: {
+            short base = 199 - SEA_H - 8;
+            o->t++;
+            if (o->t < 16) o->y = (short)(base + (16 - o->t) * 10 / 16);
+            else if (o->t < 100) o->y = base + ((o->t >> 4) & 1);   /* leichtes Wiegen */
+            else if (o->t < 118) o->y = (short)(base + (o->t - 100) * 10 / 16);
+            else { o->type = O_NONE; break; }
+            if (o->t == 2 || o->t == 100) sfx_b(7, 30, 0x300);       /* Blubbern beim Auf- und Abtauchen */
+            if (o->t == 22 || o->t == 64) {                          /* Blas */
+                obj_t *sp = new_obj(O_SPLASH, o->x + 4, base - 13);
+                if (sp) { sp->fy = 1; sp->spr = spr_spout0; }
+                blow_t = 26;
+            }
+            break;
+        }
         case O_EXPLO:
             o->t++;
             if (o->t >= 16) o->type = O_NONE;
@@ -1721,6 +1838,7 @@ static void update_objects(void)
             }
         }
     }
+    whale_maybe();
     /* Luftgegner */
     if (pstate == P_FLY && camx > 200 && camx < LEVEL_PX - 700) {
         if (--air_timer <= 0) {
@@ -1966,7 +2084,11 @@ static void draw_frame(u8 *scr)
     draw_carrier_sink(scr);
     for (i = 0; i < MAXOBJ; i++) {
         obj_t *o = &objs[i];
-        if (o->type != O_NONE && !is_ground(o->type) && !(o->type == O_EXPLO && o->t < 0))
+        if (o->type == O_WHALE) {
+            spr_ymax = 199 - SEA_H + 1;
+            draw_spr(scr, o->spr, o->x - camx, o->y);
+            spr_ymax = 200;
+        } else if (o->type != O_NONE && !is_ground(o->type) && !(o->type == O_EXPLO && o->t < 0))
             draw_spr(scr, o->spr, o->x - camx, o->y);
     }
     /* Wolken mit halber Geschwindigkeit (Parallaxe), vor den Gegnern */
@@ -2083,12 +2205,16 @@ static void hs_save(void)
 static void title_head(u8 *scr)
 {
     fast_clear(scr, 32000L);
+    HW_PAL[14] = 0x600; HW_PAL[1] = 0x500;   /* Tiefrot fuer "ST"; das Spiel setzt die Palette neu */
     put_big(scr, 48, 20, "HARRIER", 4, 3, 12, 11);
-    /* STrike: "ST" gross in Tiefrot, mit Schatten und gelbem Balken, "RIKE" kleiner */
-    fill_rect(scr, 78, 75, 70, 2, 12);
-    put_big(scr, 83, 50, "ST", 4, 3, 10, 10);
-    put_big(scr, 80, 47, "ST", 4, 3, 14, 1);   /* tiefrot: Farben 14/1 im Titel umbelegt */
-    put_big(scr, 150, 55, "RIKE", 3, 2, 9, 13);
+    /* STrike: "ST" gross in Tiefrot mittig unter HARRIER, "rike" klein, kursiv, rechts darunter */
+    put_big(scr, 131, 50, "ST", 4, 3, 10, 10);
+    put_big(scr, 128, 47, "ST", 4, 3, 14, 1);   /* Farben 14/1 im Titel umbelegt */
+    fill_rect(scr, 128, 73, 64, 2, 12);
+    put_slant(scr, 196, 61, "rike", 10, 10);
+    put_slant(scr, 195, 60, "rike", 9, 13);
+    put_text(scr, 1, 4, "NEBELSOFT", 12, -1);
+    put_text(scr, 11, 4, "forever", 9, -1);
     put_text(scr, 28, 4, "VERSION " HS_VERSION, 13, -1);
 }
 
@@ -2127,7 +2253,6 @@ static short title(void)
     short hx = -40, k, page = 1, pt = 0;   /* zuerst die Bestenliste */
     wait_release();
     cur_dirty = 0;
-    HW_PAL[14] = 0x600; HW_PAL[1] = 0x500;   /* Tiefrot fuer "ST"; das Spiel setzt die Palette neu */
     title_static(screens[0], page);
     title_static(screens[1], page);
     if (music_wanted) music_start();
