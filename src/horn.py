@@ -1,4 +1,4 @@
-# Nebelhorn-Sample (von JS geliefert) -> horn.h: 4915 Hz, 32 Stufen ueber zwei YM-Kanaele (A+B)
+# Nebelhorn-Sample (von JS geliefert) -> horn.h: 4915 Hz, 16 Stufen ueber zwei YM-Kanaele (A+B), zwei Werte je Byte
 # Aufruf aus src/: python3 horn.py (braucht ffmpeg); Quelle ist ../music/nebelhorn.mp3
 import struct, math, subprocess, os
 here = os.path.dirname(os.path.abspath(__file__))
@@ -21,7 +21,7 @@ for i in range(n):
     if i >= fo0: e = max(0.0, 1.0 - (i - fo0) / (n - fo0))
     env.append(e)
 amp = [0.0, 0.0137, 0.0205, 0.0291, 0.0423, 0.0618, 0.0847, 0.1369, 0.1691, 0.2647, 0.3527, 0.4499, 0.5704, 0.6873, 0.8482, 1.0]
-L = 32
+L = 16
 tab = []
 for k in range(L):
     t = k / (L - 1) * 2.0
@@ -32,13 +32,16 @@ for i in range(n):
     # Gleichanteil (Mitte) mit der Huellkurve ein- und ausblenden, sonst knackt es
     v = (a[i] * 0.5 + 0.5) * env[i]
     k = int(round(v * (L - 1)))
-    out.append(max(0, min(L - 1, k)) * 8)
+    out.append(max(0, min(L - 1, k)))
+if n & 1: out.append(0); n += 1
+# zwei Werte je Byte (Speicher): oberes Halbbyte zuerst
+packed = [(out[i] << 4) | out[i + 1] for i in range(0, n, 2)]
 lines = ['/* automatisch erzeugt von horn.py: Nebelhorn-Sample */',
          '#define HORN_LEN %d' % n,
          'const unsigned long smp_tab[%d] = {%s};' % (L * 2, ','.join('0x%08x,0x%08x' % (0x08000000 | x << 8, 0x09000000 | y << 8) for x, y in tab)),
-         'static const unsigned char horn_smp[%d] = {' % n]
-for i in range(0, n, 32):
-    lines.append(','.join(str(v) for v in out[i:i + 32]) + ',')
+         'static const unsigned char horn_smp[%d] = {' % len(packed)]
+for i in range(0, len(packed), 32):
+    lines.append(','.join(str(v) for v in packed[i:i + 32]) + ',')
 lines.append('};')
 open(os.path.join(here, 'horn.h'), 'w').write('\n'.join(lines) + '\n')
 print('horn', n, 'samples')

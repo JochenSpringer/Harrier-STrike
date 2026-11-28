@@ -2,24 +2,24 @@
 
 Ein eigenes, horizontal scrollendes Flugspiel für den **Atari ST** (ST-Low 320×200, 16 Farben, 512 KB, TOS 1.04 oder EmuTOS).
 Du startest mit einem Harrier-Senkrechtstarter vom eigenen Flugzeugträger. Dann fliegst du über Meer, Küste, Wälder,
-Gebirge, eine feindliche Stellung und eine Stadt und landest am Ende auf dem zweiten Träger.
+Gebirge, eine feindliche Stellung und eine Stadt, einen Palast oder eine Burg und landest am Ende auf dem zweiten Träger.
 
 ![Titelbild](docs/screenshots/screenshot-titel.png)
 
 ## Spielen
 
-Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.11`](release/v0.11) (ältere Versionen daneben):
+Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.12`](release/v0.12) (ältere Versionen daneben):
 
 - `HARRIER.PRG`: das Programm. Doppelklick im Desktop genügt, es schaltet selbst auf niedrige Auflösung.
 - `HARRIER.ST`: Disketten-Image (720 KB) mit Programm, `LIESMICH.TXT` und Quelltext im Ordner `QUELLE`.
-- `HARRIER-STRIKE-v0.11.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
+- `HARRIER-STRIKE-v0.12.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
 
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten.
 
 | Eingabe | Wirkung |
 |---|---|
 | Hoch / Runter | steigen / sinken |
-| Rechts / Links | Tempo; bei Tempo 0 nochmal links = rückwärts |
+| Rechts / Links (halten) | Tempo stufenlos; bei 0 weiter links = rückwärts |
 | Feuer / Space | Bordkanone |
 | Feuer + Runter, B oder Alt | Bombe |
 | P / Esc / M | Pause / Ende / Titelmusik an–aus |
@@ -71,3 +71,4 @@ Harrier STrike ist ein eigenständiges Spiel mit eigener Grafik, eigenen Levels 
 | ![Landebahn](docs/screenshots/screenshot-landebahn.png) | ![Tankstelle zerstört](docs/screenshots/screenshot-tankstelle-zerstoert.png) |
 | ![Hochhaus beschädigt](docs/screenshots/screenshot-hochhaus-beschaedigt.png) | ![Bestenliste](docs/screenshots/screenshot-bestenliste.png) |
 | ![Wal](docs/screenshots/screenshot-wal.png) | ![Fontäne](docs/screenshots/screenshot-fontaene.png) |
+| ![Palast](docs/screenshots/screenshot-palast.png) | ![Burg](docs/screenshots/screenshot-burg-beschaedigt.png) |

@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.11"
+#define HS_VERSION "0.12"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -64,7 +64,7 @@ extern u16 raster_tab[32];
 enum { T_SEA, T_BEACH, T_GRASS, T_FOREST, T_ROCK, T_SNOW, T_DECK, T_ISLAND,
        T_PAD, T_BASE, T_BRIDGE, T_CITY };
 
-enum { O_NONE, O_TANK, O_FLAK, O_RADAR, O_FUEL, O_BUNKER, O_SHIP, O_LAUNCHER, O_JEEP, O_HOUSE, O_TOWER, O_CRUISER, O_JET, O_HELI, O_AMINE, O_GMISSILE,
+enum { O_NONE, O_TANK, O_FLAK, O_RADAR, O_FUEL, O_BUNKER, O_SHIP, O_LAUNCHER, O_JEEP, O_HOUSE, O_TOWER, O_PALACE, O_CASTLE, O_CRUISER, O_JET, O_HELI, O_AMINE, O_GMISSILE,
        O_MISSILE, O_SHELL, O_BOMB, O_BULLET, O_EXPLO, O_STAR, O_SMOKE, O_WRECK, O_MAST, O_PARKED, O_DEBRIS, O_CHUTE, O_RUIN, O_DEPOT, O_SPLASH, O_WHALE };
 
 static const u16 palette[16] = {
@@ -309,22 +309,24 @@ static void put_big(u8 *scr, short x, short y, const char *s, short sx, short sy
     }
 }
 
-/* kleine Kursivschrift (2x2), oben nach rechts geneigt */
-static void put_slant(u8 *scr, short x, short y, const char *s, short c, short c2)
+/* Banderole: Band um 45 Grad gekippt (steigt nach rechts oben), Schrift darauf */
+static void put_band(u8 *scr, short x0, short y0, const char *t, short cb, short ce, short ct)
 {
-    while (*s) {
-        const u8 *f = font8[(u8)*s++];
-        short r, b, j;
+    short n = 0, u, v, k, r, b;
+    while (t[n]) n++;
+    for (u = -3; u < n * 8 + 3; u++)
+        for (v = -2; v <= 9; v++) {
+            short X = x0 + u + v, Y = y0 + v - u, c = (v == -2 || v == 9) ? ce : cb;
+            plot(scr, X, Y, c); plot(scr, X + 1, Y, c);
+        }
+    for (k = 0; k < n; k++) {
+        const u8 *f = font8[(u8)t[k]];
         for (r = 0; r < 8; r++)
-            for (j = 0; j < 2; j++) {
-                short yy = r * 2 + j, off = (15 - yy) / 3;
-                for (b = 0; b < 8; b++)
-                    if (f[r] & (0x80 >> b)) {
-                        plot(scr, x + off + b * 2, y + yy, (r >= 4) ? c2 : c);
-                        plot(scr, x + off + b * 2 + 1, y + yy, (r >= 4) ? c2 : c);
-                    }
-            }
-        x += 16;
+            for (b = 0; b < 8; b++)
+                if (f[r] & (0x80 >> b)) {
+                    short X = x0 + k * 8 + b + r, Y = y0 + r - k * 8 - b;
+                    plot(scr, X, Y, ct); plot(scr, X + 1, Y, ct);
+                }
     }
 }
 
@@ -731,7 +733,7 @@ static short ground_y(short wx)
 
 /* ---------------- Level-Erzeugung ---------------- */
 typedef struct { s16 type, x; } spawn_t;
-#define MAXSPAWN 160
+#define MAXSPAWN 240
 static spawn_t spawns[MAXSPAWN];
 static short nspawn, next_spawn;
 static short level;
@@ -812,7 +814,8 @@ static void sort_spawns(void)
     }
 }
 
-static void gen_level(void)
+#define COLD __attribute__((optimize("Os")))   /* selten gebraucht: klein statt schnell */
+static COLD void gen_level(void)
 {
     short x, d = level;
     short dens = d > 4 ? 4 : d;
@@ -882,18 +885,27 @@ static void gen_level(void)
     gen_land(4040, 4140, T_SNOW, 56, 62, 26);
     add_spawn(O_RADAR, 4090);
     gen_land(4140, 4240, T_ROCK, 26, 40, 30);
-    /* Stadt mit Haeusern und Hochhaeusern */
     gen_land(4240, 4296, T_GRASS, 12, 12, 28);
-    set_range(4296, 4524, T_CITY, 12);
     hcur = 12;
-    for (x = 4300; x < 4500; ) {
-        short k = rndr(5);
-        if (k < 2) { add_spawn(O_TOWER, x); x += 24 + rndr(10); }
-        else { add_spawn(O_HOUSE, x); x += 28 + rndr(12); }
+    if (level & 1) {   /* ungerade Level: Stadt mit Haeusern und Hochhaeusern */
+        set_range(4296, 4524, T_CITY, 12);
+        for (x = 4300; x < 4500; ) {
+            short k = rndr(5);
+            if (k < 2) { add_spawn(O_TOWER, x); x += 24 + rndr(10); }
+            else { add_spawn(O_HOUSE, x); x += 28 + rndr(12); }
+        }
+        place_objects(4310, 4520, O_JEEP, 120 - dens * 10);
+        place_objects(4320, 4520, O_TANK, 160 - dens * 15);
+        place_objects(4330, 4520, O_FLAK, 140 - dens * 15);
+    } else {           /* gerade Level: Palast (2, 6, ...) oder Burg (4, 8, ...) auf ebenem Gelaende */
+        set_range(4296, 4524, T_GRASS, 12);
+        add_spawn(((level >> 1) & 1) ? O_PALACE : O_CASTLE, 4350);
+        add_spawn(O_FLAK, 4310);
+        add_spawn(O_FLAK, 4480);
+        add_spawn(O_TANK, 4300);
+        add_spawn(O_JEEP, 4470);
+        place_objects(4320, 4520, O_TANK, 220 - dens * 20);
     }
-    place_objects(4310, 4520, O_JEEP, 120 - dens * 10);
-    place_objects(4320, 4520, O_TANK, 160 - dens * 15);
-    place_objects(4330, 4520, O_FLAK, 140 - dens * 15);
     add_spawn(O_LAUNCHER, 4250);
     gen_land(4524, 4540, T_GRASS, 10, 12, 16);
     /* Kueste und Meer, Ziel: eigener Traeger */
@@ -942,6 +954,8 @@ static const u16 *spr_of(short type)
     case O_JEEP: return spr_jeep;
     case O_HOUSE: return spr_house0;
     case O_TOWER: return spr_tower0;
+    case O_PALACE: return spr_pal_main;
+    case O_CASTLE: return spr_cas_keep;
     case O_RUIN: return spr_ruin0;
     case O_DEPOT: return spr_depot;
     case O_SPLASH: return spr_splash0;
@@ -974,6 +988,9 @@ static short is_enemy(short t) { return t >= O_TANK && t <= O_GMISSILE; }
 
 /* ---------------- Spielzustand ---------------- */
 static s16 pwx, px, py, pdesired, speed;
+static s16 vel, pacc;   /* stufenloses Tempo in 1/8 Pixel je Bild: -16 (rueckwaerts) bis 64 (8 Pixel) */
+#define VEL_MAX 64
+static void vel_cat(void) { speed = (s16)(vel < 0 ? -1 : vel == 0 ? 0 : vel <= 16 ? 1 : 2); }
 static s16 fuel, bombs, ammo, lives;
 static u32 score, next_bonus;
 /* Bestenliste */
@@ -1006,7 +1023,7 @@ static void reset_terrain(void)
 static void hud_invalidate(void);
 static void set_weather(void);
 static short car_hits[2], car_sink, car_sink_t, car_smk[2][4], car_ph, car_k, car_ng;
-static void start_level(void)
+static COLD void start_level(void)
 {
     short i;
     gen_level();
@@ -1014,12 +1031,12 @@ static void start_level(void)
     camx = 0;
     pwx = 48; px = 48; pdesired = 48;
     py = (short)(ground_y(60) - 12);
-    speed = 0;
+    speed = 0; vel = 0; pacc = 0;
     fuel = FUEL_MAX; bombs = BOMBS_MAX; ammo = AMMO_MAX;
     pstate = P_DECK; invul = 0;
     air_timer = 250;
 #ifdef TESTSTART
-    camx = (TESTSTART - 100) & ~15; pwx = TESTSTART; px = pwx - camx; pdesired = px; py = 60; pstate = P_FLY; speed = TESTSPEED;
+    camx = (TESTSTART - 100) & ~15; pwx = TESTSTART; px = pwx - camx; pdesired = px; py = 60; pstate = P_FLY; vel = TESTSPEED * 16; vel_cat();
 #endif
     reset_terrain();
     hud_dirty = 2;
@@ -1027,12 +1044,23 @@ static void start_level(void)
     full_clear = 2;
     set_weather();
     car_hits[0] = car_hits[1] = 0; car_sink = 0; car_ph = 0;
-    show_msg("STEIGEN, DANN NACH RECHTS!", 150);
+#ifdef TESTINVUL
+    invul = 30000;
+#endif
+    if (level <= 1) show_msg("STEIGEN, DANN NACH RECHTS!", 150);
+    else {
+        static char lm[10];
+        short k = 6;
+        lm[0] = 'L'; lm[1] = 'E'; lm[2] = 'V'; lm[3] = 'E'; lm[4] = 'L'; lm[5] = ' ';
+        if (level >= 10) lm[k++] = (char)('0' + level / 10);
+        lm[k++] = (char)('0' + level % 10); lm[k] = 0;
+        show_msg(lm, 75);
+    }
 }
 
 static void respawn(void)
 {
-    py = 40; speed = 1; invul = 100;
+    py = 40; vel = 16; vel_cat(); invul = 100;
     fuel = FUEL_MAX; pstate = P_FLY;
     if (bombs < 6) bombs = 6;
     if (ammo < 100) ammo = 100;
@@ -1052,7 +1080,7 @@ static void explode_at(short x, short y, short big)
 
 static void kill_obj(obj_t *o)
 {
-    static const short pts[] = {0, 100, 150, 300, 200, 250, 300, 150, 100, 100, 250, 1000, 200, 150, 50, 50};
+    static const short pts[] = {0, 100, 150, 300, 200, 250, 300, 150, 100, 100, 250, 2000, 2000, 1000, 200, 150, 50, 50};
     if (o->type <= O_GMISSILE) score += pts[o->type];
     explode_at(o->x + o->w / 2 - 8, o->y + o->h / 2 - 8, o->type == O_FUEL || o->type == O_SHIP || o->type == O_AMINE || o->type == O_CRUISER);
     if ((o->type == O_JET || o->type == O_HELI) && rndr(CHUTE_ODDS) == 0) {
@@ -1099,7 +1127,7 @@ static void crash(void)
     pstate = P_CRASH; ptimer = 75;
     explode_at(pwx + 8, py - 2, 1);
     sfx_explo(80);
-    speed = 0;
+    speed = 0; vel = 0;
 }
 
 static short overlap(short ax, short ay, short aw, short ah, short bx, short by, short bw, short bh)
@@ -1123,7 +1151,7 @@ static void spawn_air(void)
 {
     obj_t *o;
     short y;
-    if (rndr(3) == 0 && level >= 1 && tmap[camx + 320] != T_SEA) {
+    if (rndr(3) == 0 && level >= 2 && tmap[camx + 320] != T_SEA) {
         y = 30 + rndr(60);
         o = new_obj(O_HELI, camx + 330, y);
         if (o) { o->vx = -1; o->hp = 2; o->t = rndr(64); }
@@ -1432,6 +1460,54 @@ static void carrier_update(void)
     }
 }
 
+/* Palast und Burg: aus Teilen zusammengesetzt; Treffer 1-4 brechen Teile ab, der 5. bringt alles zum Einsturz */
+static void dspr(u8 *scr, const u16 *spr, short x, short bottom) { draw_spr(scr, spr, x, (short)(bottom - (short)spr[1])); }
+static void draw_landmark(u8 *scr, obj_t *o)
+{
+    short x = o->x - camx, b = o->y + o->h, d = 5 - o->hp;
+    if (o->type == O_PALACE) {
+        dspr(scr, d >= 1 ? spr_pal_mina_b : spr_pal_mina, x, b);
+        dspr(scr, d >= 4 ? spr_pal_wing_b : spr_pal_wing, x + 6, b);
+        dspr(scr, spr_pal_main, x + 30, b);
+        dspr(scr, d >= 2 ? spr_pal_dome_b : spr_pal_dome, x + 37, b - 30);
+        dspr(scr, d >= 3 ? spr_pal_wing_b : spr_pal_wing, x + 70, b);
+        dspr(scr, d >= 3 ? spr_pal_mina_b : spr_pal_mina, x + 94, b);
+        if (d >= 1) dspr(scr, spr_hole, x + 14, b - 8);
+        if (d >= 2) dspr(scr, spr_hole, x + 36, b - 18);
+        if (d >= 3) dspr(scr, spr_hole, x + 80, b - 6);
+        if (d >= 4) { dspr(scr, spr_hole, x + 58, b - 22); dspr(scr, spr_hole, x + 20, b - 2); }
+    } else {
+        dspr(scr, d >= 2 ? spr_cas_tower_b : spr_cas_tower, x, b);
+        dspr(scr, d >= 1 ? spr_cas_wall_b : spr_cas_wall, x + 14, b);
+        dspr(scr, d >= 3 ? spr_cas_keep_b : spr_cas_keep, x + 44, b);
+        dspr(scr, d >= 4 ? spr_cas_wall_b : spr_cas_wall, x + 68, b);
+        dspr(scr, d >= 4 ? spr_cas_tower_b : spr_cas_tower, x + 98, b);
+        if (d >= 1) dspr(scr, spr_hole, x + 20, b - 4);
+        if (d >= 2) dspr(scr, spr_hole, x + 4, b - 10);
+        if (d >= 3) dspr(scr, spr_hole, x + 52, b - 8);
+        if (d >= 4) dspr(scr, spr_hole, x + 74, b - 6);
+    }
+}
+static void landmark_hit(obj_t *o, short bx)
+{
+    short b = o->y + o->h, i;
+    if (--o->hp > 0) {
+        explode_at(bx - 8, (short)(b - 26 - rndr(12)), 1);
+        score += 200; hud_dirty = 2;
+        return;
+    }
+    for (i = 0; i < 5; i++) explode_at((short)(o->x + 4 + i * (o->w - 16) / 4), (short)(b - 18 - (i & 1) * 14), 1);
+    for (i = 0; i < 6; i++) {
+        obj_t *d = new_obj(O_DEBRIS, o->x + rndr(o->w), b - 20);
+        if (d) { d->vx = rndr(5) - 2; d->vy = -40 - rndr(30); d->fy = 0; }
+    }
+    for (i = 0; i < 4; i++) { obj_t *r = new_obj(O_RUIN, (short)(o->x + i * (o->w - 24) / 3), (short)(b - 4)); if (r) r->t = 0; }
+    show_msg(o->type == O_PALACE ? "PALAST ZERST\x99RT!" : "BURG ZERST\x99RT!", 100);
+    score += 2000; hud_dirty = 2;
+    sfx_explo(90);
+    o->type = O_NONE;
+}
+
 /* Fontaene, wenn eine Bombe ins Wasser faellt */
 static void water_splash(short x)
 {
@@ -1451,7 +1527,7 @@ static void whale_hit(obj_t *w)
 static void whale_maybe(void)
 {
     short i, wx;
-    if (wx_sky > 1 || wx_night || wx_fog || pstate != P_FLY) return;
+    if (level < 2 || wx_sky > 1 || wx_night || wx_fog || pstate != P_FLY) return;
     if (--whale_timer > 0) return;
     whale_timer = (short)(350 + rndr(400));
     for (i = 0; i < MAXOBJ; i++) if (objs[i].type == O_WHALE) return;
@@ -1506,9 +1582,13 @@ static void update_objects(void)
     /* neue Bodenobjekte aktivieren */
     while (next_spawn < nspawn && spawns[next_spawn].x < camx + 336) {
         spawn_t *sp = &spawns[next_spawn++];
-        obj_t *o = new_obj(sp->type, sp->x, 0);
+        obj_t *o;
+        if (sp->x + 120 < camx) continue;   /* laengst vorbei (Neustart weiter rechts) */
+        o = new_obj(sp->type, sp->x, 0);
         if (o) {
             short gy;
+            if (o->type == O_PALACE) { o->w = 100; o->h = 48; }
+            if (o->type == O_CASTLE) { o->w = 112; o->h = 44; }
             if (o->type == O_HOUSE || o->type == O_TOWER) {   /* Variante nach Lage */
                 if ((sp->x >> 3) & 1) o->spr = o->type == O_HOUSE ? spr_house1 : spr_tower1;
                 o->w = (short)o->spr[2]; o->h = (short)o->spr[1];
@@ -1525,6 +1605,7 @@ static void update_objects(void)
             if (o->type == O_BUNKER) o->hp = 2;
             if (o->type == O_HOUSE) o->hp = 3;
             if (o->type == O_TOWER) o->hp = 3;
+            if (o->type == O_PALACE || o->type == O_CASTLE) o->hp = 5;
             if (o->type == O_DEPOT && !depot_ok) o->type = O_NONE;
             o->t = rndr(80);
             if (o->type == O_CRUISER) o->t = 1;   /* feuert sofort beim Erscheinen */
@@ -1535,7 +1616,7 @@ static void update_objects(void)
         short sx;
         if (o->type == O_NONE) continue;
         sx = o->x - camx;
-        if (sx < -64 || sx > 400) { o->type = O_NONE; continue; }
+        if (sx + o->w < -48 || sx > 400) { o->type = O_NONE; continue; }
         switch (o->type) {
         case O_JEEP:
         case O_TANK:
@@ -1675,6 +1756,13 @@ static void update_objects(void)
         case O_SMOKE:
             if (--o->t <= 0) o->type = O_NONE;
             break;
+        case O_PALACE:
+        case O_CASTLE:  /* beschaedigt: Rauch steigt auf, mehr je Treffer */
+            if (o->hp < 5 && ((frame + i) & 3) == 0 && rndr(5) < 5 - o->hp && sx > -8 && sx < 320) {
+                obj_t *sm = new_obj(O_SMOKE, o->x + 6 + rndr(o->w - 12), o->y + 10 + rndr(16));
+                if (sm) sm->t = 16;
+            }
+            break;
         case O_TOWER:   /* beschaedigtes Hochhaus raucht */
             if (o->hp < 3 && ((frame + o->x) & 7) == 0 && sx > -8 && sx < 320) {
                 obj_t *sm = new_obj(O_SMOKE, o->x + 2 + rndr(o->w - 8), o->y + (o->hp == 1 ? o->h / 3 - 6 : 0));
@@ -1688,6 +1776,14 @@ static void update_objects(void)
             if (o->y >= 199 - SEA_H || (o->vy > 0 && o->y >= ground_y(o->x + 2))) o->type = O_NONE;
             break;
         case O_CHUTE:
+            if (o->fx) {   /* gelandet: Pilot ohne Schirm laeuft langsam nach links aus dem Bild */
+                o->t++;
+                if (o->t & 1) o->x--;
+                if (tmap[o->x + 2] == T_SEA) { o->type = O_NONE; break; }
+                o->y = (short)(ground_y(o->x + 2) - o->h + 1);
+                o->spr = (o->t & 4) ? spr_walk1 : spr_walk0;
+                break;
+            }
             /* erst kurz freier Fall, dann Schirm auf, langsam sinken und pendeln */
             o->t++;
             if (o->t < 12) o->y += (o->t >> 2);
@@ -1696,7 +1792,13 @@ static void update_objects(void)
                 if ((o->t & 3) == 0) o->y++;
                 if ((o->t & 7) == 0) o->x += ((o->t >> 5) & 1) ? 1 : -1;
             }
-            if (o->y + o->h >= ground_y(o->x + o->w / 2)) o->type = O_NONE;
+            if (o->y + o->h >= ground_y(o->x + o->w / 2)) {
+                short gx = o->x + o->w / 2;
+                if (tmap[gx] == T_SEA || tmap[gx] == T_BRIDGE) { o->type = O_NONE; break; }
+                o->fx = 1; o->t = 0; o->x = gx - 2;
+                o->spr = spr_walk0; o->w = 5; o->h = 6;
+                o->y = (short)(ground_y(gx) - 5);
+            }
             break;
         case O_WRECK: {
             short k = (short)(++o->t / 14);
@@ -1727,6 +1829,7 @@ static void update_objects(void)
                 for (k = 0; k < MAXOBJ; k++) {
                     obj_t *e = &objs[k];
                     if ((!is_enemy(e->type) && e->type != O_CHUTE && e->type != O_WHALE) || e->type == O_BUNKER) continue;
+                    if (e->type == O_CHUTE && e->fx) continue;   /* gelandete Piloten nicht */
                     if (overlap(o->x, o->y, 6, 2, e->x, e->y, e->w, e->h)) {
                         o->type = O_NONE;
                         if (e->type == O_WHALE) { whale_hit(e); break; }
@@ -1737,6 +1840,7 @@ static void update_objects(void)
                             break;
                         }
                         if (e->type == O_TOWER) { tower_hit(e); break; }
+                        if (e->type == O_PALACE || e->type == O_CASTLE) { obj_t *st = new_obj(O_STAR, o->x, o->y - 2); if (st) st->t = 6; break; }
                         if (--e->hp <= 0) kill_obj(e);
                         else { obj_t *st = new_obj(O_STAR, o->x, o->y - 2); if (st) st->t = 6; }
                         break;
@@ -1783,6 +1887,7 @@ static void update_objects(void)
                     if (bx > e->x - 10 && bx < e->x + e->w + 10 && e->y + e->h > ground_y(bx) - 16) {
                         if (e->type == O_BUNKER && --e->hp > 0) continue;
                         if (e->type == O_TOWER) { tower_hit(e); continue; }
+                        if (e->type == O_PALACE || e->type == O_CASTLE) { landmark_hit(e, bx); continue; }
                         sea = 0;
                         if (e->type == O_CRUISER) { e->hp -= 3; if (e->hp > 0) { explode_at(bx - 8, e->y - 6, 1); continue; } }
                         kill_obj(e);
@@ -1827,10 +1932,20 @@ static void update_objects(void)
             if (--o->t <= 0) o->type = O_NONE;
             break;
         }
+        /* Harrier fliegt durch einen Fallschirm: der Schirm faellt in sich zusammen, weg */
+        if (o->type == O_CHUTE && !o->fx && pstate == P_FLY && overlap(pwx + 3, py + 1, 26, 10, o->x, o->y, o->w, o->h)) {
+            obj_t *sm = new_obj(O_SMOKE, o->x + 2, o->y + 2);
+            if (sm) sm->t = 10;
+            sm = new_obj(O_STAR, o->x + 4, o->y + 6);
+            if (sm) sm->t = 6;
+            o->type = O_NONE;
+            sfx_knack();
+            continue;
+        }
         /* Treffer auf den Spieler */
         if (o->type != O_NONE && pstate == P_FLY && !invul &&
             (o->type == O_JET || o->type == O_HELI || o->type == O_MISSILE || o->type == O_SHELL || o->type == O_AMINE || o->type == O_GMISSILE
-             || o->type == O_TOWER || o->type == O_HOUSE)) {
+             || o->type == O_TOWER || o->type == O_HOUSE || o->type == O_PALACE || o->type == O_CASTLE)) {
             if (overlap(pwx + 3, py + 3, 26, 7, o->x, o->y, o->w, o->h)) {
                 if (o->type == O_JET || o->type == O_HELI || o->type == O_AMINE || o->type == O_GMISSILE || o->type == O_TOWER || o->type == O_HOUSE) kill_obj(o);
                 else o->type = O_NONE;
@@ -1886,8 +2001,15 @@ static void update_player(void)
     /* Geschwindigkeit */
     if (spdcool) spdcool--;
     else if (pstate == P_FLY) {
-        if (in_right && speed < 2) { speed++; spdcool = 12; hud_dirty = 2; }
-        if (in_left && speed > -1) { speed--; spdcool = 12; hud_dirty = 2; }
+        /* stufenlos: rechts beschleunigt, links bremst; bei 0 kurz halten (Schweben), dann rueckwaerts */
+        short ov = vel;
+        if (in_right && vel < VEL_MAX) vel++;
+        if (in_left) {
+            if (vel > 0) { vel -= 2; if (vel <= 0) { vel = 0; spdcool = 14; } }
+            else if (vel > -16) vel--;
+        }
+        if (vel != ov && ((frame & 3) == 0 || (vel <= 0) != (ov <= 0))) hud_dirty = 2;
+        vel_cat();
     }
     /* Hoehe */
     if (pstate == P_FLY) {
@@ -1902,8 +2024,9 @@ static void update_player(void)
 
     /* Vorwaerts */
     if (pstate == P_FLY) {
-        short step = speed * 2;
-        short want = speed < 0 ? 16 : 40 + speed * 40;
+        short step, want = vel < 0 ? 16 : 40 + vel * 5 / 2;
+        if (want > 150) want = 150;
+        pacc += vel; step = (short)(pacc / 8); pacc -= (short)(step * 8);
         pwx += step;
         if (pwx > LEVEL_PX - 40) pwx = LEVEL_PX - 40;
         if (pwx < camx + 4) pwx = camx + 4;
@@ -1913,7 +2036,7 @@ static void update_player(void)
         if (camx > LEVEL_PX - 320) camx = LEVEL_PX - 320;
         camx &= ~1;
         /* Treibstoff */
-        fuel -= (speed == 1) ? 2 : 3;
+        fuel -= (vel > 0 && vel <= 24) ? 2 : (vel > 40 ? 4 : 3);
         if (fuel < 0) fuel = 0;
         if (fuel < 900 && (frame & 63) == 0) sfx_b(4, 30, 0x200);
         if ((frame & 15) == 0) hud_dirty = 2;
@@ -1926,11 +2049,11 @@ static void update_player(void)
     if (pstate == P_FLY) {
         if (in_fire && !firecool && ammo > 0) {
             obj_t *b = new_obj(O_BULLET, pwx + 30, py + 7);
-            if (b) { b->vx = (short)(speed * 2 + 10); b->t = 22; ammo--; firecool = 3; sfx_b(1, 6, 0x40); hud_dirty = 2; }
+            if (b) { b->vx = (short)(vel / 4 + 10); b->t = 22; ammo--; firecool = 3; sfx_b(1, 6, 0x40); hud_dirty = 2; }
         }
         if (in_bomb && !bombcool && bombs > 0) {
             obj_t *b = new_obj(O_BOMB, pwx + 14, py + 11);
-            if (b) { b->vx = speed * 2; bombs--; bombcool = 10; sfx_b(2, 40, 0x50); hud_dirty = 2; }
+            if (b) { b->vx = (short)(vel / 4); bombs--; bombcool = 10; sfx_b(2, 40, 0x50); hud_dirty = 2; }
         }
     }
 
@@ -1947,12 +2070,12 @@ static void update_player(void)
             short on_deck = (landing_zone(deck_x0, deck_x0 + 96) || landing_zone(goal_x0, goal_x0 + 96))
                             && tmap[pwx + 4] == T_DECK && tmap[pwx + 28] == T_DECK;
             if ((on_pad || on_deck) && speed <= 1 && !in_up) {
-                speed = 0;
+                speed = 0; vel = 0; pacc = 0;
                 py = low - 12;
                 if (on_deck && pwx > LEVEL_PX / 2) {
-                    pstate = P_DONE; ptimer = 200;
+                    pstate = P_DONE; ptimer = 70;
                     score += 1000 + fuel / 4 + bombs * 50L;
-                    show_msg("GELANDET! MISSION ERF\x9aLLT", 200);
+                    show_msg("GELANDET! MISSION ERF\x9aLLT", 70);
                     sfx_b(5, 80, 0x40);
                 } else {
                     pstate = P_LANDED;
@@ -1978,10 +2101,9 @@ static void update_player(void)
     /* Triebwerkston */
     /* Triebwerk: im Schwebeflug am lautesten, schneller = hoeher; am Boden Leerlauf */
     if (pstate == P_FLY) {
-        static const u16 tg[4] = { 0x1c0, 0x180, 0x150, 0x118 };
-        snd_engine_target = tg[speed + 1];
-        snd_engine_vol = (u8)(speed == 0 ? 12 : 11);
-        snd_engine_noise = (u8)(speed == 2 ? 3 : 5);
+        snd_engine_target = (u16)(vel < 0 ? 0x1c0 : vel == 0 ? 0x180 : 0x168 - vel * 3);
+        snd_engine_vol = (u8)(vel == 0 || vel > 40 ? 12 : 11);
+        snd_engine_noise = (u8)(vel > 40 ? 2 : vel > 16 ? 3 : 5);
     } else if (pstate == P_CRASH || pstate == P_OVER || pstate == P_DONE) {
         snd_engine_vol = 0;
     } else {
@@ -2012,7 +2134,8 @@ static void draw_hud(u8 *scr)
     num_str(buf, level, 1);
     hud_put(0, 20, buf, 9);
     hud_put(0, 21, " TEMPO ", 13);
-    hud_put(0, 28, speed < 0 ? "< " : speed == 0 ? "--" : speed == 1 ? "> " : ">>", 12);
+    if (vel <= 0) hud_put(0, 28, vel < 0 ? "< " : "--", 12);
+    else { char t[3] = { '>', (char)('0' + (vel + 7) / 8), 0 }; hud_put(0, 28, t, 12); }
     hud_put(0, 30, " LEBEN", 13);
     if (lives <= 4) {
         for (i = 0; i < 4; i++) { hud_ch[0][36 + i] = (u8)(i < lives ? 3 : ' '); hud_fg[0][36 + i] = 12; }
@@ -2079,7 +2202,8 @@ static void draw_frame(u8 *scr)
     }
     for (i = 0; i < MAXOBJ; i++) {
         obj_t *o = &objs[i];
-        if (is_ground(o->type)) draw_spr(scr, o->spr, o->x - camx, o->y);
+        if (o->type == O_PALACE || o->type == O_CASTLE) draw_landmark(scr, o);
+        else if (is_ground(o->type)) draw_spr(scr, o->spr, o->x - camx, o->y);
     }
     draw_carrier_sink(scr);
     for (i = 0; i < MAXOBJ; i++) {
@@ -2202,23 +2326,22 @@ static void hs_save(void)
 }
 
 /* ---------------- Titelbild ---------------- */
-static void title_head(u8 *scr)
+static COLD void title_head(u8 *scr)
 {
     fast_clear(scr, 32000L);
     HW_PAL[14] = 0x600; HW_PAL[1] = 0x500;   /* Tiefrot fuer "ST"; das Spiel setzt die Palette neu */
     put_big(scr, 48, 20, "HARRIER", 4, 3, 12, 11);
-    /* STrike: "ST" gross in Tiefrot mittig unter HARRIER, "rike" klein, kursiv, rechts darunter */
+    /* STrike: "ST" gross in Tiefrot mittig unter HARRIER, "rike" als gekippte Banderole ueber der rechten unteren Ecke */
     put_big(scr, 131, 50, "ST", 4, 3, 10, 10);
     put_big(scr, 128, 47, "ST", 4, 3, 14, 1);   /* Farben 14/1 im Titel umbelegt */
     fill_rect(scr, 128, 73, 64, 2, 12);
-    put_slant(scr, 196, 61, "rike", 10, 10);
-    put_slant(scr, 195, 60, "rike", 9, 13);
+    put_band(scr, 172, 82, "rike", 12, 6, 10);
     put_text(scr, 1, 4, "NEBELSOFT", 12, -1);
     put_text(scr, 11, 4, "forever", 9, -1);
     put_text(scr, 28, 4, "VERSION " HS_VERSION, 13, -1);
 }
 
-static void title_static(u8 *scr, short page)
+static COLD void title_static(u8 *scr, short page)
 {
     title_head(scr);
     if (page == 0) {
@@ -2247,7 +2370,7 @@ static void title_static(u8 *scr, short page)
 }
 
 static short music_wanted = 1;
-static short title(void)
+static COLD short title(void)
 {
     u8 *scr;
     short hx = -40, k, page = 1, pt = 0;   /* zuerst die Bestenliste */
@@ -2263,9 +2386,9 @@ static short title(void)
             title_static(screens[0], page);
             title_static(screens[1], page);
         }
-        fast_clear(scr + 78 * 160, 18 * 160L);
+        fast_clear(scr + 176 * 160, 14 * 160L);
         fast_clear(scr + 190 * 160, 10 * 160L);
-        draw_spr(scr, spr_harrier, hx, 81);
+        draw_spr(scr, spr_harrier, hx, 177);
         if (frame & 16) put_text(scr, 8, 190, "FEUER ODER SPACE: START", 11, -1);
         frame++;
         hx += 3; if (hx > 340) hx = -40;
@@ -2285,7 +2408,7 @@ static short title(void)
 /* Namenseingabe fuer die Bestenliste: Joystick hoch/runter waehlt den Buchstaben,
    Feuer/rechts bestaetigt, links geht zurueck; Buchstabentasten und Return gehen auch. */
 static const char key_chars[] = "QWERTZUIOP....ASDFGHJKL.....YXCVBNM";   /* ab Scancode 0x10 (deutsche Tastatur) */
-static void enter_name(short slot)
+static COLD void enter_name(short slot)
 {
     char nm[4] = "A  ";
     short pos = 0, cool = 0, i;
@@ -2402,7 +2525,7 @@ static void game(void)
             if (msg_timer > 0) msg_timer--;
             TM(1);
             /* Gelaendestreifen nachladen */
-            terrain_work(150);
+            terrain_work((short)(150 + (vel > 16 ? (vel - 16) * 4 : 0)));
         }
         TM(2);
         draw_frame(screens[backbuf]);
@@ -2415,7 +2538,7 @@ static void game(void)
         if (paused) { put_text(screens[backbuf], 17, 80, "PAUSE", 9, -1); mark_rows(80, 8); }
         if (keytab[0x3b]) { dbg_on ^= 1; while (keytab[0x3b]) ; }
 #ifdef TESTPERF
-        { short q; char b[5]; for (q = 1; q < 7; q++) { num_str(b, (u32)(tshow[q] > 999 ? 999 : tshow[q]), 3); put_text(screens[backbuf], (short)(q * 4), 24, b, 11, -1); }
+        { short q; char b[5]; for (q = 1; q < 7; q++) { num_str(b, (u32)(tavg[q] > 999 ? 999 : tavg[q]), 3); put_text(screens[backbuf], (short)(q * 4), 24, b, 11, -1); }
           for (q = 0; q < 4; q++) { num_str(b, (u32)(pf_show[q] > 999 ? 999 : pf_show[q]), 3); put_text(screens[backbuf], (short)(4 + q * 4), 32, b, 12, -1); }
           mark_rows(32, 8);
           num_str(b, (u32)(dbg_show > 999 ? 999 : dbg_show), 3); put_text(screens[backbuf], 30, 24, b, 9, -1); mark_rows(24, 8); }

@@ -442,6 +442,129 @@ S['whale']=[
 "dddddddddddddddddddddddddddddddddddddddd",
 "d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d9d.",
 ]
+
+# ---- Palast (Level 2, 6, ...) und Burg (Level 4, 8, ...), aus Teilen zusammengesetzt ----
+def box(w,h,fill):
+    return [[fill]*w for _ in range(h)]
+def rows(g): return [''.join(r) for r in g]
+def onion(w,h,col,edge):
+    g=box(w,h,'.')
+    cx=(w-1)/2.0
+    for y in range(1,h):
+        t=(y-1)/(h-2)
+        half=max(w*0.22, (w/2.0)*math.sin(math.pi*min(t,0.98)**0.8)) if t>0.08 else 0.6
+        for x in range(w):
+            if abs(x-cx)<=half: g[y][x]=col
+        for x in range(w):
+            if g[y][x]==col and (x==0 or g[y][x-1]=='.' or x==w-1 or g[y][x+1]=='.'): g[y][x]=edge
+    g[0][int(cx)]='c'; g[0][int(cx)+1]='c'
+    return g
+# Palastfluegel 24x22: helle Mauer, Bogenfenster, Zinnenkante
+def pal_wing():
+    w,h=24,22; g=box(w,h,'9')
+    for x in range(w): g[0][x]='c' if x%3 else '.'; g[1][x]='3'
+    for x in range(w): g[h-1][x]='7'
+    for wx in (3,10,17):
+        for y in range(6,14):
+            for x in range(wx,wx+4):
+                top = y==6 and x in (wx,wx+3)
+                if not top: g[y][x]='2' if y>7 else 'f'
+        for y in range(15,17):
+            for x in range(wx,wx+4): g[y][x]='d'
+    for y in range(h): g[y][0]='d'; g[y][w-1]='d'
+    return g
+def pal_main():
+    w,h=40,30; g=box(w,h,'9')
+    for x in range(w): g[0][x]='c'; g[1][x]='3'; g[h-1][x]='7'
+    for x in range(14,26):                    # grosses Tor
+        for y in range(16,h-1):
+            if not (y==16 and x in (14,25)): g[y][x]='6' if x not in (19,20) else '7'
+    for wx in (3,30):
+        for y in range(5,13):
+            for x in range(wx,wx+6): g[y][x]='2' if y>6 else 'f'
+    for wx in (15,):
+        for y in range(5,12):
+            for x in range(wx,wx+10): g[y][x]='2' if (x-wx)%3 else 'c'
+    for y in range(h): g[y][0]='d'; g[y][w-1]='d'
+    return g
+def minaret(h):
+    w=6; g=box(w,h,'9')
+    for y in range(h): g[y][0]='d'; g[y][w-1]='d'
+    for y in range(4,h,9): 
+        for x in range(w): g[y][x]='3'
+    for y in range(6,h-4,9): g[y][2]='f'; g[y][3]='f'
+    top=onion(6,7,'c','6')
+    return top+g
+def broken(g, keep, seed):
+    random.seed(seed)
+    h=len(g); w=len(g[0])
+    out=[row[:] for row in g]
+    cut=h-keep
+    for x in range(w):
+        c=cut+random.randint(-2,2)
+        c=max(0,min(h-1,c))
+        for y in range(c): out[y][x]='.'
+        if c<h: out[c][x]=random.choice('8a8b')
+    # leere obere Zeilen weglassen, damit das Teil unten buendig bleibt
+    while out and all(ch=='.' for ch in out[0]): out.pop(0)
+    return out
+S['pal_wing']=rows(pal_wing())
+S['pal_main']=rows(pal_main())
+S['pal_dome']=rows(onion(26,18,'c','6'))
+S['pal_mina']=rows(minaret(34))
+S['pal_mina_b']=rows(broken(minaret(34),12,3))
+S['pal_dome_b']=rows(broken(onion(26,18,'c','6'),5,4))
+S['pal_wing_b']=rows(broken(pal_wing(),12,5))
+# Burg: graue Steine, Zinnen, Rundtuerme mit rotem Kegeldach
+def stones(w,h):
+    g=box(w,h,'d')
+    for y in range(h):
+        for x in range(w):
+            if y%4==3 or (x+(y//4)*3)%7==0: g[y][x]='8'
+    return g
+def crenel(g):
+    w=len(g[0])
+    for x in range(w):
+        if (x//3)%2: g[0][x]='.'; g[1][x]='.'
+    return g
+def cas_wall():
+    w,h=30,22; g=crenel(stones(w,h))
+    for y in range(8,h):                     # Tor
+        for x in range(11,19):
+            if not (y==8 and x in (11,18)): g[y][x]='a' if y>9 else '6'
+    for x in range(11,19,2):
+        for y in range(10,h): g[y][x]='8'
+    return g
+def cas_tower():
+    w,h=14,30; g=stones(w,h)
+    for y in range(8,18,9): g[y][6]='a'; g[y][7]='a'
+    roof=box(w,12,'.')
+    for y in range(12):
+        half=(y+1)*7/12.0
+        for x in range(w):
+            if abs(x-6.5)<=half: roof[y][x]='b' if (x+y)%4 else '6'
+    roof[0][6]='c'
+    return roof+g
+def cas_keep():
+    w,h=24,36; g=crenel(stones(w,h))
+    for y in range(10,30,8):
+        for x in (6,7,16,17): g[y][x]='a'; g[y+1][x]='a'
+    flag=box(w,8,'.')
+    for y in range(8): flag[y][12]='8'
+    for y in range(1,4):
+        for x in range(13,13+y*2 if y<3 else 17): flag[y][x]='b'
+    return flag+g
+S['cas_wall']=rows(cas_wall())
+S['cas_tower']=rows(cas_tower())
+S['cas_keep']=rows(cas_keep())
+S['cas_wall_b']=rows(broken(cas_wall(),12,6))
+S['cas_tower_b']=rows(broken(cas_tower(),14,7))
+S['cas_keep_b']=rows(broken(cas_keep(),16,8))
+# Einschussloch mit Glut (wird auf die Gebaeude gelegt)
+S['hole']=["..a8a.",".aabaa","a8aaba",".abaa.","..a8.."]
+# gelandeter Pilot laeuft davon (2 Phasen)
+S['walk0']=[".dd..",".dd..","eeee.",".ee..",".e.e.","e...e"]
+S['walk1']=[".dd..",".dd..",".eee.",".ee..","..e..",".e.e."]
 S['ruin0']=[
 "....8...........8.......",
 "..887..8d....7.887..d...",

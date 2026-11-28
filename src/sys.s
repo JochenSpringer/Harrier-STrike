@@ -208,8 +208,15 @@ tdisr:
 	move.l	%d0,-(%sp)
 	move.l	smp_ptr,%a0
 	moveq	#0,%d0
-	move.b	(%a0)+,%d0
+	move.b	(%a0),%d0
+	bchg	#0,smp_half
+	bne.s	2f
+	lsr.b	#4,%d0			| oberes Halbbyte zuerst
+	bra.s	3f
+2:	and.b	#15,%d0
+	addq.l	#1,%a0
 	move.l	%a0,smp_ptr
+3:	lsl.w	#3,%d0
 	lea	smp_tab,%a0
 	add.w	%d0,%a0
 	move.l	(%a0)+,0xffff8800.w
@@ -229,6 +236,7 @@ smp_start:
 	move.w	#0x2700,%sr
 	move.l	6(%sp),smp_ptr
 	move.w	12(%sp),smp_cnt
+	clr.b	smp_half
 	bset	#4,0xfffffa09.w
 	move.w	(%sp)+,%sr
 	rts
@@ -508,6 +516,7 @@ old_td:		.space	4
 	.globl	smp_ptr, smp_cnt
 smp_ptr:	.space	4
 smp_cnt:	.space	2
+smp_half:	.space	2
 old_tacr:	.space	1
 old_tadr:	.space	1
 	.globl	vbl_ta

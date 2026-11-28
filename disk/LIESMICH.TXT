@@ -1,9 +1,9 @@
-HARRIER STRIKE 0.11
+HARRIER STRIKE 0.12
 
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten,
-Rechts/Links = Tempo, bei Tempo 0 Links = rueckwaerts,
+Rechts/Links halten = Tempo stufenlos, bei 0 weiter links = rueckwaerts,
 Feuer/Space = Kanone, Feuer+Runter oder B/Alt = Bombe,
 P = Pause, M = Musik an/aus (Titel), Esc = Ende.
 Bestenliste wird beim Beenden in HARRIER.HI gespeichert.
@@ -28,3 +28,8 @@ Neu in 0.11: neues Titelbild ("ST" mittig, "rike" kursiv, NEBELSOFT forever),
 Namenseingabe im gleichen Stil, Bomben zerstoeren auch Flugzeuge,
 Wasserfontaenen bei Bomben ins Meer, Wal bei gutem Wetter (nicht
 abschiessen: -300 Punkte).
+Neu in 0.12: "rike" als Banderole im Titel, kurze Pause und "LEVEL x"
+zwischen den Levels, Tempo stufenlos bis doppelt so schnell, Wal und
+Hubschrauber ab Level 2, Stadt nur in ungeraden Levels, Palast (Level 2, 6)
+und Burg (Level 4) mit 5 Bombentreffern, Fallschirme zerplatzen beim
+Durchfliegen, gelandete Piloten laufen nach links davon.
