@@ -1,0 +1,22 @@
+HARRIER STRIKE 0.9
+
+Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
+auf niedrige Aufloesung und beim Ende zurueck).
+Steuerung: Joystick (Port 1 oder 0) oder Cursortasten,
+Rechts/Links = Tempo, bei Tempo 0 Links = rueckwaerts,
+Feuer/Space = Kanone, Feuer+Runter oder B/Alt = Bombe,
+P = Pause, M = Musik an/aus (Titel), Esc = Ende.
+Bestenliste wird beim Beenden in HARRIER.HI gespeichert.
+Quelltext im Ordner QUELLE (C und 68000-Assembler).
+Neu in 0.5: lange Meeresstrecke mit Zerstoerer und Lenkrakete,
+Bruecken mit Bomben zerstoerbar, Versionsnummer im Titelbild.
+Neu in 0.6: Wetter je Stufe mit Gewitter und Blitzen, fahrende Panzer,
+sinkende Schiffe, neuer Traeger, Bruecke schliesst an beide Ufer an.
+Neu in 0.7: Jeeps, Panzer brauchen 2 Treffer, Zerstoerer feuert sofort,
+lange Bruecke stuerzt ganz ein, eigener Traeger kann versenkt werden
+(4 Bomben = Spielende), Bonusleben alle 10000 Punkte, Fallschirmspringer.
+Neu in 0.8: 5 Leben, Cheat (3x L schnell hintereinander = 3 Extraleben),
+Brueckeneinsturz und Traeger-Untergang ohne Ruckeln, Traeger sinkt schneller.
+Neu in 0.9: Titel "Harrier STrike", Bestenliste auf dem Titelbild,
+Nacht und Nebel ab Stufe 2 (Nebelhoerner), Stadt vor dem Ziel, 30 Bomben,
+Schiffe feuern oefter Lenkraketen.

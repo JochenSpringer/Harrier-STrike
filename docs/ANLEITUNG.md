@@ -1,0 +1,108 @@
+# Harrier STrike – Version 0.9
+
+Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
+Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
+Wälder, Gebirge und eine feindliche Stellung und landest am Ende auf dem zweiten Träger.
+
+## Dateien
+- `HARRIER.PRG` – das Programm (79 KB, braucht ca. 300 KB freien Speicher, läuft auf 512 KB)
+- `HARRIER.ST` – Disketten-Image 720 KB (doppelseitig) mit `HARRIER.PRG`, `LIESMICH.TXT` und dem Quelltext im Ordner `QUELLE` (Atari-Zeilenenden CR/LF)
+- `quelltext/` – kompletter Quelltext: `main.c` (Spiel), `sys.s` (68000-Assembler: Start, Interrupts, Grafik, Tonzugriff), `gfx.py`/`gfx.h` (Grafiken), `music.py`/`music.h` (Titelmusik), `link.ld`, `mkprg.py` (PRG-Erzeugung), `build.sh`
+- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`
+- `titelmusik.mp3` – Aufnahme der Titelmusik aus dem Emulator
+
+Start: `HARRIER.PRG` auf dem Desktop doppelklicken. Das Spiel schaltet selbst auf niedrige Auflösung,
+auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (Esc auf dem Titelbild oder im Spiel) Auflösung, Farben und Maus wieder her.
+
+## Steuerung
+| Joystick (Port 1 oder 0) | Tastatur | Wirkung |
+|---|---|---|
+| hoch / runter | Cursor ↑ / ↓ | steigen / sinken |
+| rechts / links | Cursor → / ← | Tempo: rückwärts, Schweben, Reiseflug, Vollgas (links bei Tempo 0 = rückwärts) |
+| Feuer | Space | Bordkanone |
+| Feuer + runter | B oder Alternate | Bombe |
+| – | P | Pause |
+| – | M | Titelmusik an/aus (auf dem Titelbild) |
+| – | Esc | Ende / zurück zum Titel |
+
+## Spielablauf
+- Auf dem Träger nach oben drücken: der Harrier hebt senkrecht ab. Erst über die Brücke steigen, dann nach rechts beschleunigen.
+- Panzer, Flakstellungen, Radar, Tanklager, Patrouillenboote, Hubschrauber und Abfangjäger abschießen oder bombardieren. Bunker halten nur Bomben aus (zwei Treffer).
+- Treibstoff, Bomben (30) und Munition (240) sind begrenzt. Schweben verbraucht mehr Sprit als Reiseflug.
+- Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißem Landeplatz: langsam (Tempo „>“ oder „--“) aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten.
+- Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
+- 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 0.9
+- **Neuer Name: Harrier STrike.** Auf dem Titelbild ist das „ST“ groß, rot-gelb, mit Schatten und gelbem Balken hervorgehoben.
+- **Bestenliste vor dem Spiel:** Das Titelbild zeigt zuerst die Bestenliste und wechselt dann alle paar Sekunden zur Anleitung.
+- **Schiffe feuern öfter Lenkraketen:** Der Zerstörer feuert etwa doppelt so oft. Auch Patrouillenboote schießen jetzt bei etwa jedem zweiten Schuss eine Lenkrakete statt einer Granate.
+- **Nacht und Nebel ab Stufe 2**, per Zufall (je etwa jede dritte Stufe, beides zusammen ist möglich).
+  - **Nacht:** dunkler Himmel mit Mond und funkelnden Sternen, Landschaft abgedunkelt. Feuer, Fenster und gelbe Anzeigen bleiben hell.
+  - **Nebel:** grauer Himmel, blasse Farben und gerasterte Nebelbänke, durch die Gegner nur halb zu sehen sind. Schiffe im Bild tröten ab und zu mit einem tiefen **Nebelhorn**.
+- **Stadt vor dem Ziel:** Kurz vor der Küste liegt eine Stadt mit Häusern und Hochhäusern, dazu Jeeps, Panzer und Flak. Gebäude lassen sich beschießen. Ein Haus braucht 3 Kanonentreffer oder 1 Bombe (100 Punkte), ein Hochhaus 6 Treffer oder 2 Bomben (250 Punkte). Zurück bleibt ein Trümmerhaufen. Wer in ein Gebäude fliegt, stürzt ab.
+- **30 Bomben** statt 16.
+
+## Neu in 0.8
+- **5 Leben** zu Beginn. Ab 5 Leben zeigt die Anzeige oben rechts ein Flugzeugsymbol mit Zahl, zum Beispiel „x5“.
+- **Cheat:** Dreimal kurz hintereinander **L** drücken (innerhalb einer Sekunde) gibt 3 Extraleben. Das geht beliebig oft.
+- **Brückeneinsturz ohne Ruckeln:** Das Gelände wird nicht mehr auf einen Schlag neu berechnet, sondern verteilt auf etwa eine halbe Sekunde. Die Explosionen decken den Umbau ab. Vorher stand das Spiel dabei fast eine Sekunde still.
+- **Träger-Untergang schneller und ohne Ruckeln:** Der Träger wird beim vierten Treffer aus dem fertigen Gelände in Sprites kopiert und sinkt als Sprite, mit dem Bug voran. Das Neuberechnen in jedem Schritt entfällt. Vom vierten Treffer bis „Spiel vorbei“ vergehen jetzt etwa 2 bis 3 Sekunden statt rund 10.
+
+## Neu in 0.7
+- **Zerstörer:** Er feuert seine Lenkrakete, sobald er am rechten Bildrand auftaucht. Die Rakete startet schräg nach links oben und fliegt dann von rechts auf den Harrier zu. Nach einer Bombe (oder drei Kanonentreffern) ist er sichtbar beschädigt, mit Löchern, Brandflecken und Rauch. Nach zwei Bomben sinkt er.
+- **Jeeps:** Sie flitzen schneller als Panzer herum, schießen nicht und bringen 100 Punkte.
+- **Panzer** brauchen jetzt zwei Kanonentreffer. Eine Bombe reicht weiterhin.
+- **Brücke:** Sie ist mehr als doppelt so lang (180 statt 80 Pixel). Ein Bombentreffer lässt sie komplett einstürzen, Trümmer fallen in den Fluss. Alle Fahrzeuge darauf werden zerstört. Den Grafikfehler beim Brückentreffer (Lücke bzw. fehlende Geländestücke rechts von der Trefferstelle) habe ich behoben.
+- **Eigener Träger:** Bomben auf den eigenen Träger hinterlassen Brandstellen mit Rauch. Nach vier Treffern sinkt er, und das Spiel ist vorbei. Die beiden geparkten Harrier lassen sich zerbomben, das kostet jeweils 1000 Punkte.
+- **Bonusleben** alle 10.000 Punkte.
+- **Fallschirmspringer:** Bei etwa jedem dritten abgeschossenen Jet oder Hubschrauber springt der Pilot ab. Er fällt kurz, dann öffnet sich der Schirm, und er schwebt pendelnd zu Boden. Ein Kanonentreffer bringt 100 Punkte.
+
+## Neu in 0.6
+- **Wetter je Stufe:** Stufe 1 ist klar. Danach wechselt es zwischen bewölkt, dunkel mit Gewitter und Sturm mit vielen dunklen Wolken. Ab Stufe 9 gibt es noch häufiger Blitze.
+- **Blitze:** Ein Blitz kündigt sich an, indem ein flackernder Blitzkanal von oben nach unten wächst (knapp eine Sekunde). Dann schlägt er mit hellem Aufleuchten in den Boden ein, kurz danach rollt der Donner. Wer beim Einschlag im Blitz steht, explodiert. Ausweichen geht durch Abbremsen, Schweben oder schnelles Vorbeifliegen.
+- **Panzer fahren:** Sie fahren eine Weile, halten an, wenden manchmal und feuern dabei weiter. Am Wasser und am Landeplatz drehen sie um. Panzer können über Brücken fahren. Wer gerade auf dem getroffenen Stück steht, stürzt mit ab.
+- **Schiffe sinken:** Getroffene Patrouillenboote und Zerstörer kippen über den Bug ab, das Heck hebt sich, und sie gehen mit Rauch unter.
+- **Neuer Flugzeugträger** (eigene Gestaltung): flacheres Deck, schräger Bug mit Sprungschanze, schlanke Insel mit Mast und Radar, zwei geparkte Harrier vor der Insel. Gelandet wird wie bisher auf dem hinteren Teil des Decks.
+- Die Brücke schließt jetzt auf beiden Seiten auf gleicher Höhe an das Ufer an.
+
+## Neu in 0.5
+- Längere Meeresstrecke am Anfang (etwa doppelt so lang) mit Patrouillenbooten und einem großen Zerstörer (ab Stufe 3 zwei).
+- Der Zerstörer feuert in Abständen eine Lenkrakete mit Rauchspur. Sie steuert auf den Harrier zu, ist aber träge und kann nur langsam die Richtung ändern: Ein Haken nach oben oder unten reicht meist zum Ausweichen. Nach einigen Sekunden zerplatzt sie von selbst. Abschießen bringt 50 Punkte.
+- Der Zerstörer hält mehrere Treffer aus (3 Bomben oder viele Kanonentreffer) und bringt 1000 Punkte.
+- Brücken lassen sich mit Bomben zerstören (500 Punkte). Das getroffene Stück stürzt in den Fluss.
+- Unter der Brücke ist jetzt der Fluss zu sehen (vorher Himmelsfarbe).
+- Die Versionsnummer steht oben rechts auf dem Titelbild.
+
+## Neu in 0.4
+- Wolken liegen jetzt vor Gegnern, Geschossen und Minen: Feindflieger können sich dahinter verstecken. Der eigene Harrier bleibt vor den Wolken sichtbar.
+- Neuer Gegner: Minenwerfer (graues Rohr auf hellem Sockel). Er schießt mit einem kurzen Knacken eine Luftmine ungefähr auf deine Flughöhe. Die Mine schwebt dort einige Sekunden blinkend und zerplatzt dann. Berührung kostet ein Leben; abschießen bringt 50 Punkte, den Werfer zu zerstören 150.
+- Doppelt so viel Treibstoff, Tanken geht doppelt so schnell. Die Warnung kommt früher.
+
+## Neu in 0.3
+- Start aus mittlerer Auflösung: Das Spiel setzt die niedrige Auflösung jetzt zusätzlich direkt im Shifter und hält sie in jedem Bild fest; beim Beenden kommt die alte Auflösung zurück.
+- Rückwärtsflug: Bei Tempo 0 nochmal links drücken, dann fliegt der Harrier langsam zurück (HUD zeigt „<“). Wer am Ende über den Träger hinausfliegt, kann so zurück und landen. Die Kamera bleibt dabei stehen, der Harrier fliegt nur bis zum linken Bildrand.
+- Quelltext liegt jetzt auch auf der Diskette (Ordner `QUELLE`).
+- Bei einem Monochrommonitor beendet sich das Programm sofort wieder, statt abzustürzen.
+
+## Neu in 0.2
+- Eigene Titelmusik (zweistimmig, A-Moll, 16 Takte im Kreis) auf dem YM2149; läuft auf dem Titelbild und bei der Namenseingabe, mit M abschaltbar.
+- Bestenliste mit den 5 besten Ergebnissen. Das Titelbild wechselt alle 8 Sekunden zwischen Anleitung und Bestenliste.
+- Bei einem neuen Rekord Namenseingabe (3 Zeichen): Joystick hoch/runter wählt den Buchstaben, Feuer oder rechts geht weiter, links zurück. Alternativ den Namen tippen und Return drücken.
+- Die Liste wird beim Beenden (Esc auf dem Titelbild) als `HARRIER.HI` neben das Programm geschrieben und beim nächsten Start geladen. Auf Diskette also den Schreibschutz offen lassen.
+
+## Technik
+- C (m68k-gcc, freistehend) plus 68000-Assembler für Bildschirm, Gelände und Sprites; eigener PRG-Linker.
+- Weiches Scrolling in 2-Pixel-Schritten über 8 vorgeschobene Gelände-Ringpuffer, Doppelpuffer, 25 Bilder/s.
+- Himmel-Farbverlauf per Timer-B-Rasterinterrupt, Wolken mit Parallaxe, Sound direkt über den YM2149.
+- Eigene Tastatur-/Joystickroutine (IKBD); Zeichensatz kommt aus dem ROM (Line-A).
+
+## Annahmen und Grenzen
+- Getestet in Hatari 2.4.1 als ST mit 512 KB und EmuTOS 1.3 (deutsch), von Festplatte und vom Disketten-Image. Ein echtes TOS 1.04 bzw. echte Hardware habe ich nicht getestet; es werden nur dokumentierte TOS-Aufrufe und Standard-Hardware (Shifter, MFP, ACIA, YM2149) benutzt.
+- Nur Farbmonitor (niedrige Auflösung), kein SM124.
+- Eine Levelkarte, die mit jeder Stufe dichter besetzt und schneller wird.
+- Die Bestenliste wird nur beim Beenden über Esc gespeichert, nicht beim Ausschalten oder Reset.
+- F1 blendet eine kleine Tempoanzeige (VBLs pro Bild) ein.
+
+## Bauen
+`quelltext/build.sh` (braucht `gcc-m68k-linux-gnu`, `binutils-m68k-linux-gnu`, Python 3).

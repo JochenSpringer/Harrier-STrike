@@ -1,0 +1,465 @@
+# Erzeugt gfx.h aus ASCII-Grafiken. '.' = transparent, 0-f = Palettenindex.
+import math, random
+S = {}
+S['harrier'] = [
+"................................",
+"..88............................",
+"..8d8...........................",
+"..8dd8..............2...........",
+"..8ddd8...........22922.........",
+"..8dddd8888888888d222222d88.....",
+".88dddddddddddddddddddddddd888..",
+"8dddddffffddddddddddddddddddddd8",
+"88dd888dddddd8888dddddddddd8888.",
+".8888.888dd8aa88aa88ddddd888....",
+"..b8....88.8aa88aa8.88888.......",
+"............aa..aa..............",
+]
+S['jet'] = [
+"...................ee...",
+"..................eee...",
+"......22.........eeee...",
+"....e2922eeeeeeeeeeeeb..",
+"aeeeeeeeeeeeeeeeeeeeeecc",
+"..eeee8888eeeeeeeeee8...",
+".......888888....ee.....",
+"................eee.....",
+]
+S['heli'] = [
+"8888888888888888888.....",
+".........8..............",
+"......eeeeeee...........",
+"....e22eeeeeeeeeeeeeee8.",
+"...e229eeeeeeeeeee..8.8.",
+"...eeeeeeeeeeee.....888.",
+"....eeeeeeeee...........",
+".....8....8.............",
+"...8888888888...........",
+]
+S['tank'] = [
+"................",
+"......eeee......",
+"aaaaaaeeeeee....",
+".....eeeeeee....",
+"..eeeeeeeeeeee..",
+".88888888888888.",
+"8a8a8a8a8a8a8a8.",
+".888888888888...",
+]
+S['flak'] = [
+"..a.............",
+"...a..a.........",
+"....aa.a........",
+".....aa.a.......",
+"......8aa.......",
+".....8888.......",
+"....eeeeeee.....",
+"...eeeeeeeee....",
+"..8888888888....",
+"..8888888888....",
+]
+S['launcher'] = [
+"....8888........",
+"....8aa8........",
+"....8aa8........",
+"....8bb8........",
+"...888888.......",
+"..dddddddd......",
+".d77777777d.....",
+"8888888888888...",
+]
+S['amine0'] = [
+"...8...",
+".8.8.8.",
+"..888..",
+"8888888",
+"..8b8..",
+".8.8.8.",
+"...8...",
+]
+S['amine1'] = [
+"...d...",
+".d.8.d.",
+"..8c8..",
+"d8ccc8d",
+"..8c8..",
+".d.8.d.",
+"...d...",
+]
+S['cruiser'] = [
+"..........................8.....................",
+".........................888....................",
+"..........................8.....................",
+"........................8888....................",
+".......................88dd88...................",
+"..............aa......8ddddd8.......bbbb........",
+".............aa8.....8dd2d2dd8.....8dddd8.......",
+"............888888..8dddddddd88...8dd8dd8.......",
+"...........8dddddd88dddddddddddd888dddddddd8....",
+"8888888888888888888888888888888888888888888888..",
+".8ffffffffffffffffffffffffffffffffffffffffffff8..",
+"..8fff9fff9fff9fffffffffffffffffffffffffffff8...",
+"...8ffffffffffffffffffffffffffffffffffffffff8...",
+"....8ffffffffffffffffffffffffffffffffffffff8....",
+".....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.....",
+"......bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb......",
+]
+S['gmis_l'] = [
+"..8.......",
+"9999998bc.",
+"..8.......",
+]
+S['smoke'] = [
+".d.",
+"ddd",
+".d.",
+]
+S['radar'] = [
+".dd.............",
+"..ddd...........",
+"...dddd.........",
+"...d.ddd........",
+"...d..dd........",
+"....d.dd........",
+".....dd.........",
+"......8.........",
+"......8.........",
+".....888........",
+".....8b8........",
+"....88888.......",
+"....8...8.......",
+"...8.....8......",
+"..8.......8.....",
+"..ddddddddd.....",
+]
+S['fuel'] = [
+"........................",
+"...ddddddd....ddddddd...",
+"..ddddddddd..ddddddddd..",
+"..bbbbbbbbb..bbbbbbbbb..",
+"..ddddddddd..ddddddddd..",
+"..d9ddddddd..d9ddddddd..",
+"..ddddddddd..ddddddddd..",
+"..bbbbbbbbb..bbbbbbbbb..",
+"..ddddddddd..ddddddddd..",
+"..88888888888888888888..",
+"..8....................8",
+"88888888888888888888888.",
+]
+S['bunker'] = [
+"........dddddd..........",
+"......dddddddddd........",
+".....dd7777777ddd.......",
+"....dd77aaaaaa77dd......",
+"...dd7777777777777d.....",
+"..dd777777777777777d....",
+".dd7777777777777777dd...",
+"dd777777777777777777dd..",
+"88888888888888888888888.",
+"8888888888888888888888..",
+]
+S['ship'] = [
+"..............a.................",
+".............aaa................",
+"..........8888888...............",
+".....a....8a8a8a8...............",
+"....aa..ddddddddddd.............",
+"..aaddddddddddddddddddd.........",
+"88888888888888888888888888888888",
+".8ffffffffffffffffffffffffffff8.",
+"..8ffffffffffffffffffffffffff8..",
+"...bbbbbbbbbbbbbbbbbbbbbbbbbb...",
+]
+S['missile'] = [
+"9999bbcc",
+".888....",
+]
+S['shell'] = [
+".c.",
+"cbc",
+".c.",
+]
+S['bomb'] = [
+".888b",
+"88888",
+".888b",
+]
+S['bullet'] = [
+"cccc9",
+]
+S['star'] = [
+"..9..",
+".9c9.",
+"9cbc9",
+".9c9.",
+"..9..",
+]
+# Explosionen prozedural (16x16, 4 Phasen)
+random.seed(7)
+for f in range(4):
+    rows=[]
+    R = [3,6,7,7][f]
+    for y in range(16):
+        r=''
+        for x in range(16):
+            dx,dy=x-7.5,y-7.5; d=math.hypot(dx,dy)+random.uniform(-1.2,1.2)
+            if f<3:
+                if d<R*0.45: c='9' if f==0 else 'c'
+                elif d<R*0.75: c='c' if f==0 else 'b'
+                elif d<R: c='b' if f<2 else '8'
+                else: c='.'
+            else:
+                c = ('8' if random.random()<0.5 else 'd') if d<R and random.random()<0.55 else '.'
+            r+=c
+        rows.append(r)
+    S['explo%d'%f]=rows
+
+random.seed(3)
+for ci,(W,H) in enumerate([(48,14),(32,10)]):
+    rows=[]
+    blobs=[(random.uniform(8,W-8),random.uniform(H*0.45,H*0.65),random.uniform(H*0.3,H*0.5)) for _ in range(5)]
+    for y in range(H):
+        r=''
+        for x in range(W):
+            inside=any(((x-bx)/(br*1.6))**2+((y-by)/br)**2<1 for bx,by,br in blobs)
+            if not inside: r+='.'; continue
+            r+= 'd' if y>H*0.62 else '9'
+        rows.append(r)
+    S['cloud%d'%ci]=rows
+
+
+# dunkle Gewitterwolken (gleiche Formen, dunklere Farben)
+S['cloud2']=[r.replace('9','D').replace('d','8').replace('D','d') for r in S['cloud0']]
+S['cloud3']=[r.replace('9','D').replace('d','8').replace('D','d') for r in S['cloud1']]
+
+# Panzer: zweite Kettenphase
+S['tank1']=S['tank'][:6]+["a8a8a8a8a8a8a8a.",S['tank'][7]]
+
+# Blitz: Segmente 16x16, beginnen und enden in Spalte 8
+random.seed(11)
+for bi in range(4):
+    g=[['.']*16 for _ in range(16)]
+    x=8
+    for y in range(16):
+        if y<14:
+            x+=random.choice([-2,-1,-1,0,1,1,2])
+            x=max(3,min(12,x))
+        else:
+            x+= (8>x)-(8<x)
+        g[y][x]='9'; g[y][x+1 if x<15 else x]='9'
+        if random.random()<0.5: g[y][x-1]='2'
+        if random.random()<0.5 and x+2<16: g[y][x+2]='2'
+        if y==15: g[y][8]='9'
+    S['bolt%d'%bi]=[''.join(r) for r in g]
+
+# Jeep (eigene Gestaltung), Front links
+S['jeep']=[
+"......8.......",
+".....8........",
+"..88eeeee.d...",
+".eeeeeeeeeee..",
+"eeeeeeeeeeeee.",
+".aa.....aa....",
+".aa.....aa....",
+]
+S['jeep1']=S['jeep'][:5]+[".a8.....a8....",".8a.....8a...."]
+# beschaedigter Zerstoerer: Loecher, Brandflecken
+random.seed(5)
+cd=[]
+for y,r in enumerate(S['cruiser']):
+    r=list(r)
+    for x,ch in enumerate(r):
+        if ch in 'd8' and y<10 and random.random()<0.22: r[x]='a'
+        elif ch=='d' and y<9 and random.random()<0.08: r[x]=random.choice('bc')
+        elif ch=='f' and random.random()<0.06: r[x]='a'
+    cd.append(''.join(r))
+cd[0]='.'*48; cd[1]='.'*48; cd[2]=cd[2][:24]+'.'*24
+S['cruiser_d']=cd
+# Fallschirm mit Pilot, freier Fall
+S['chute']=[
+"...bbbbbb...",
+".bb9bb9bb9b.",
+"b9bb9bb9bb9b",
+"8..8....8..8",
+".8..8..8..8.",
+"..8..88..8..",
+"...8.dd.8...",
+"....8dd8....",
+".....ee.....",
+"....eeee....",
+".....ee.....",
+"....e..e....",
+]
+S['pilot']=[
+".dd.",
+"eeee",
+".ee.",
+"e..e",
+]
+# Brueckentruemmer
+S['debris']=[
+"8dd8d8",
+".78877",
+]
+
+# Stadt: Haeuser und Hochhaeuser (eigene Gestaltung)
+def house(w, h, roof, seed):
+    random.seed(seed)
+    rows=[]
+    rh=roof
+    for y in range(h):
+        r=''
+        for x in range(w):
+            if y<rh:
+                # Satteldach
+                half=(w-1)/2.0
+                if abs(x-half) <= (y+1)*half/rh: r+= 'b' if (x+y)%3 else '6'
+                else: r+='.'
+            elif y==h-1: r+='8'
+            else:
+                wy=(y-rh)%5; wx=x%6
+                if 1<=wy<=2 and 2<=wx<=3: r+= 'c' if random.random()<0.35 else 'a'
+                elif x==0 or x==w-1: r+='7'
+                else: r+='3'
+        rows.append(r)
+    # Tuer
+    d=list(rows[h-2]); d[w//2]='6'; d[w//2+1]='6'; rows[h-2]=''.join(d)
+    d=list(rows[h-3]); d[w//2]='6'; d[w//2+1]='6'; rows[h-3]=''.join(d)
+    return rows
+S['house0']=house(24,18,7,1)
+S['house1']=house(20,15,6,2)
+def tower(w, h, seed):
+    random.seed(seed)
+    rows=[]
+    for y in range(h):
+        r=''
+        for x in range(w):
+            if y<3:
+                r+= '8' if (x==w//2 and y<3) else ('.' if y<2 else '8')
+            elif x==0 or x==w-1: r+='8'
+            else:
+                wy=(y-4)%4; wx=(x-1)%3
+                if y>=4 and wy<2 and wx<2 and x<w-1: r+= 'c' if random.random()<0.3 else 'f'
+                else: r+='d'
+        rows.append(r)
+    rows[0]='.'*(w//2)+'b'+'.'*(w-w//2-1)
+    return rows
+S['tower0']=tower(16,44,3)
+S['tower1']=tower(20,58,4)
+S['ruin0']=[
+"....8...........8.......",
+"..887..8d....7.887..d...",
+".8d7887d878.8778d7888...",
+"8778d878d78878d87878d78.",
+]
+# Nebelbank: gerastert, damit Dahinterliegendes durchscheint
+random.seed(21)
+fr=[]
+for y in range(14):
+    r=''
+    for x in range(80):
+        cy=7; dy=abs(y-cy)/7.0
+        dens=max(0.0,1.0-dy*dy)*(0.6+0.4*math.sin(x*0.15+1.3))
+        on=((x+y)%2==0) and random.random()<dens*1.3
+        r+= '9' if on else '.'
+    fr.append(r)
+S['fog0']=fr
+S['moon']=[
+"....cccc....",
+"..cccccc99..",
+".cccccccc99.",
+".cccccc9cc9.",
+"ccccccccccc9",
+"cc9ccccccc99",
+"ccccccccc999",
+"cccccccc9999",
+".cccccc9999.",
+".ccc999999..",
+"..99999999..",
+"....9999....",
+]
+S['twinkle']=["9"]
+
+# Sinkende Schiffe: Bug (links) taucht zuerst ab
+NSINK=14
+def sink_frames(name, wl, P):
+    src=S.get(name+'_d',S[name]); h=len(src); w=max(len(r) for r in src)
+    src=[r.ljust(w,'.') for r in src]
+    cx=w*0.55
+    frames=[]
+    for k in range(NSINK):
+        f=k/(NSINK-1)
+        th=math.radians(3+37*min(1.0,f*1.7))
+        drop=(max(0.0,f-0.4)/0.6)**1.4*(wl+0.45*w*0.65+2)*0.72
+        rows=[]
+        for Y in range(h+P):
+            r=''
+            for X in range(w):
+                yy=Y-P-drop+0.5-wl; xx=X+0.5-cx
+                sx=xx*math.cos(th)-yy*math.sin(th)+cx
+                sy=xx*math.sin(th)+yy*math.cos(th)+wl
+                ix,iy=int(math.floor(sx)),int(math.floor(sy))
+                c='.'
+                if 0<=ix<w and 0<=iy<h: c=src[iy][ix]
+                if Y>P+wl: c='.'
+                elif Y==P+wl and c!='.': c='9' if (X+k)%3 else 'd'
+                r+=c
+            rows.append(r)
+        S['%s_s%d'%(name,k)]=rows
+sink_frames('ship',8,12)
+sink_frames('cruiser',13,18)
+
+# Mast mit Radar fuer die Traegerinsel (eigene Gestaltung)
+S['mast']=[
+"...999..........",
+"..9...9.........",
+".....d..........",
+".....d....b.....",
+"..8888d8888bb...",
+"......d...b.....",
+"......d.........",
+"....dddddd......",
+"....8d88d8......",
+"......d.........",
+"......d.........",
+"...ddddddd......",
+"...8888888......",
+"......d.........",
+"......d.........",
+"......d.........",
+"......d.........",
+]
+# geparkter Harrier (dunkler)
+S['harrier_p']=[r.replace('d','D').replace('8','f').replace('D','8').replace('2','f').replace('9','d') for r in S['harrier']]
+
+def flip(rows): return [r[::-1] for r in rows]
+S['harrier_l'] = flip(S['harrier'])
+S['gmis_r'] = flip(S['gmis_l'])
+S['tank_r'] = flip(S['tank'])
+S['tank1_r'] = flip(S['tank1'])
+S['jeep_r'] = flip(S['jeep'])
+S['jeep1_r'] = flip(S['jeep1'])
+
+out=['/* automatisch erzeugt von gfx.py */']
+for name,rows in S.items():
+    w=max(len(r) for r in rows); h=len(rows)
+    rows=[r.ljust(w,".") for r in rows]
+    W=(w+15)//16
+    data=[W,h,w]
+    for r in rows:
+        r=r.ljust(W*16,'.')
+        for wi in range(W):
+            m=0;p=[0,0,0,0]
+            for b in range(16):
+                ch=r[wi*16+b]
+                if ch=='.': continue
+                c=int(ch,16); bit=1<<(15-b); m|=bit
+                for k in range(4):
+                    if c>>k&1: p[k]|=bit
+            data+= [m]+p
+    out.append('static const unsigned short spr_%s[] = {%s};'%(name,','.join(str(v) for v in data)))
+for n in ('ship','cruiser'):
+    out.append('static const unsigned short *const spr_%s_sink[%d] = {%s};'%(n,NSINK,','.join('spr_%s_s%d'%(n,k) for k in range(NSINK))))
+out.append('#define SINK_N %d'%NSINK)
+open('gfx.h','w').write('\n'.join(out)+'\n')
+print('ok',len(S))

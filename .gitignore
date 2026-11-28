@@ -1,0 +1,9 @@
+# Build-Ergebnisse
+src/*.o
+src/*.elf
+src/*.bin
+src/l0.ld
+src/l65536.ld
+src/HARRIER.PRG
+disk/HARRIER.ST
+disk/q/

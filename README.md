@@ -1,0 +1,65 @@
+# Harrier STrike
+
+Ein eigenes, horizontal scrollendes Flugspiel für den **Atari ST** (ST-Low 320×200, 16 Farben, 512 KB, TOS 1.04 oder EmuTOS).
+Du startest mit einem Harrier-Senkrechtstarter vom eigenen Flugzeugträger. Dann fliegst du über Meer, Küste, Wälder,
+Gebirge, eine feindliche Stellung und eine Stadt und landest am Ende auf dem zweiten Träger.
+
+![Titelbild](docs/screenshots/screenshot-titel.png)
+
+## Spielen
+
+Die fertigen Dateien gibt es unter **Releases**:
+
+- `HARRIER.PRG`: das Programm. Doppelklick im Desktop genügt, es schaltet selbst auf niedrige Auflösung.
+- `HARRIER.ST`: Disketten-Image (720 KB) mit Programm, `LIESMICH.TXT` und Quelltext im Ordner `QUELLE`.
+
+Steuerung: Joystick (Port 1 oder 0) oder Cursortasten.
+
+| Eingabe | Wirkung |
+|---|---|
+| Hoch / Runter | steigen / sinken |
+| Rechts / Links | Tempo; bei Tempo 0 nochmal links = rückwärts |
+| Feuer / Space | Bordkanone |
+| Feuer + Runter, B oder Alt | Bombe |
+| P / Esc / M | Pause / Ende / Titelmusik an–aus |
+
+Die ausführliche Anleitung mit allen Änderungen je Version steht in [docs/ANLEITUNG.md](docs/ANLEITUNG.md).
+
+## Bauen
+
+Gebaut wird unter Linux mit einem m68k-Cross-Compiler, ohne Atari-Bibliotheken: freistehendes C plus 68000-Assembler.
+
+Benötigt: `m68k-linux-gnu-gcc` und binutils (Debian/Ubuntu: `gcc-m68k-linux-gnu`) sowie Python 3.
+Für das Disketten-Image kommen `hmsa` (aus Hatari) und `mtools` dazu.
+
+```sh
+sh src/build.sh          # erzeugt src/HARRIER.PRG
+sh disk/mkdisk.sh        # erzeugt disk/HARRIER.ST
+```
+
+Testschalter, zum Beispiel: `CFLAGS="-DTESTSTART=3250 -DTESTSPEED=1" sh src/build.sh` startet direkt an Weltposition 3250.
+Weitere Schalter sind `TESTLEVEL`, `TESTSCORE`, `TESTWEATHER`, `TESTNIGHT`, `TESTFOG`, `TESTBOLT`, `TESTKEYS` und `TESTPERF`.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `src/main.c` | Spiel: Gelände, Objekte, Wetter, Anzeige, Titel, Bestenliste |
+| `src/sys.s` | 68000-Assembler: Start, Interrupts (VBL, Timer B, IKBD), Grafikroutinen, GEMDOS, Division |
+| `src/gfx.py` → `gfx.h` | Grafiken als ASCII-Bilder und prozedural erzeugt |
+| `src/music.py` → `music.h` | Titelmusik für den YM2149 |
+| `src/link.ld`, `src/mkprg.py` | Linken bei Basis 0 und 65536, Relocation-Tabelle aus dem Unterschied, TOS-PRG schreiben |
+| `disk/` | `LIESMICH.TXT` und Skript für das Disketten-Image |
+| `music/titelmusik.mp3` | Aufnahme der Titelmusik aus dem Emulator |
+
+Getestet in Hatari 2.4 mit EmuTOS 1.3. Auf echter Hardware mit TOS 1.04 ist das Spiel noch nicht getestet.
+
+Harrier STrike ist ein eigenständiges Spiel mit eigener Grafik, eigenen Levels und eigener Musik.
+
+## Bilder
+
+| | |
+|---|---|
+| ![Stadt](docs/screenshots/screenshot-stadt.png) | ![Gewitter](docs/screenshots/screenshot-gewitter.png) |
+| ![Nacht](docs/screenshots/screenshot-nacht.png) | ![Nebel](docs/screenshots/screenshot-nebel.png) |
+| ![Brücke](docs/screenshots/screenshot-bruecke-stuerzt.png) | ![Träger](docs/screenshots/screenshot-traeger.png) |
