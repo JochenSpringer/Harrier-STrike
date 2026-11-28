@@ -8,10 +8,11 @@ Gebirge, eine feindliche Stellung und eine Stadt und landest am Ende auf dem zwe
 
 ## Spielen
 
-Die fertigen Dateien gibt es unter **Releases**:
+Die fertigen Dateien liegen im Ordner [`release/v0.9`](release/v0.9):
 
 - `HARRIER.PRG`: das Programm. Doppelklick im Desktop genügt, es schaltet selbst auf niedrige Auflösung.
 - `HARRIER.ST`: Disketten-Image (720 KB) mit Programm, `LIESMICH.TXT` und Quelltext im Ordner `QUELLE`.
+- `HARRIER-STRIKE-v0.9.zip`: alles zusammen mit Anleitung und Bildern.
 
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten.
 
