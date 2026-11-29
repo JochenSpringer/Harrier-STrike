@@ -1,5 +1,6 @@
-HARRIER STRIKE 1.0
+HARRIER STRIKE 1.0.1
 
+Benoetigt einen ST mit mindestens 1 MB RAM (z. B. 1040 ST).
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten,
@@ -52,3 +53,5 @@ Neu in 0.20: bei Nacht und Nebel kein Tempoverlust mehr, U-Boote besser
 sichtbar, Tankwart bringt ein Mettbroetchen, Rotlichtviertel im Hafen.
 Neu in 1.0: Bombenkrater bei Fehlwuerfen, LEVEL statt STUFE in der
 Anzeige, Sonar-Ping bei U-Booten, Walgesang beim Auftauchen der Wale.
+Neu in 1.0.1: braucht jetzt 1 MB RAM. Dafuer Samples wieder mit voller
+Abtastrate und sinkende Schiffe in 14 Phasen.

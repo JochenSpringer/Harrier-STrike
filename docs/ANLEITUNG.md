@@ -1,11 +1,11 @@
-# Harrier STrike – Version 1.0
+# Harrier STrike – Version 1.0.1
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
 Wälder, Gebirge und eine feindliche Stellung und landest am Ende auf dem zweiten Träger.
 
 ## Dateien
-- `HARRIER.PRG` – das Programm (94 KB, braucht ca. 405 KB freien Speicher, läuft in Hatari mit 512 KB)
+- `HARRIER.PRG` – das Programm (115 KB, braucht ca. 425 KB freien Speicher, also einen ST mit **1 MB RAM**, z. B. 1040 ST)
 - `HARRIER.ST` – Disketten-Image 720 KB (doppelseitig) mit `HARRIER.PRG`, `LIESMICH.TXT` und dem Quelltext im Ordner `QUELLE` (Atari-Zeilenenden CR/LF)
 - `quelltext/` – kompletter Quelltext: `main.c` (Spiel), `sys.s` (68000-Assembler: Start, Interrupts, Grafik, Tonzugriff), `gfx.py`/`gfx.h` (Grafiken), `music.py`/`music.h` (Titelmusik), `horn.py`/`horn.h` (Nebelhorn-Sample), `link.ld`, `mkprg.py` (PRG-Erzeugung), `build.sh`
 - `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`, `screenshot-scheinwerfer.png`, `screenshot-blitz-tankstelle.png`, `screenshot-hafen.png`, `screenshot-hafen-zivilist.png`, `screenshot-mettbroetchen.png`
@@ -33,6 +33,11 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 1.0.1 (1 MB RAM)
+- **Ziel ist jetzt ein ST mit 1 MB.** Auf einem 520 ST mit 512 KB meldet TOS „nicht genug Speicher“.
+- Die Speichersparmaßnahmen sind zurückgenommen: Nebelhorn, Sonar und Walgesang laufen wieder mit voller Abtastrate (4915 Hz), der Walgesang ist dadurch auch heller und klarer, und sinkende Schiffe haben wieder 14 statt 6 Phasen (flüssiger).
+- Versionsanzeige im Titel etwas nach links gerückt, damit „1.0.1“ passt.
 
 ## Neu in 1.0
 - **Bombenkrater:** Eine Bombe, die nichts trifft, hinterlässt im Boden einen Krater: eine Mulde mit dunkel verbranntem Rand. Panzer und Jeeps müssen ihn umfahren. Auf Landebahn, Brücke, Träger und im Wasser entsteht kein Krater.
@@ -175,8 +180,8 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Eigene Tastatur-/Joystickroutine (IKBD); Zeichensatz kommt aus dem ROM (Line-A).
 
 ## Annahmen und Grenzen
-- Getestet in Hatari 2.4.1 als ST mit 512 KB und EmuTOS 1.3 (deutsch), von Festplatte und vom Disketten-Image. Ein echtes TOS 1.04 bzw. echte Hardware habe ich nicht getestet; es werden nur dokumentierte TOS-Aufrufe und Standard-Hardware (Shifter, MFP, ACIA, YM2149) benutzt.
-- Speicher: Programm und Daten belegen rund 405 KB. In Hatari mit 512 KB läuft es. Auf einem echten 520 ST mit TOS im RAM oder vielen Accessories könnte es knapp werden.
+- Getestet in Hatari 2.4.1 als ST mit 1 MB (bis 1.0: 512 KB) und EmuTOS 1.3 (deutsch), von Festplatte und vom Disketten-Image. Ein echtes TOS 1.04 bzw. echte Hardware habe ich nicht getestet; es werden nur dokumentierte TOS-Aufrufe und Standard-Hardware (Shifter, MFP, ACIA, YM2149) benutzt.
+- Speicher: Programm und Daten belegen rund 425 KB. Ab 1.0.1 braucht das Spiel einen ST mit 1 MB; Version 1.0 (Ordner `release/v1.0`) läuft noch mit 512 KB.
 - Nur Farbmonitor (niedrige Auflösung), kein SM124.
 - Eine Levelkarte, die mit jeder Stufe dichter besetzt und schneller wird; vor dem Ziel wechseln Stadt, Schloss und Burg.
 - Die Bestenliste wird nur beim Beenden über Esc gespeichert, nicht beim Ausschalten oder Reset.

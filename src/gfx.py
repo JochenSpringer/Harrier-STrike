@@ -749,7 +749,7 @@ S['moon']=[
 S['twinkle']=["9"]
 
 # Sinkende Schiffe: Bug (links) taucht zuerst ab
-NSINK=6   # Speicher: 6 Phasen, je 18 Bilder
+NSINK=14  # 14 Phasen, je 8 Bilder (1 MB RAM)
 def sink_frames(name, wl, P):
     src=S.get(name+'_d',S[name]); h=len(src); w=max(len(r) for r in src)
     src=[r.ljust(w,'.') for r in src]

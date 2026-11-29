@@ -1,6 +1,6 @@
 # Samples von JS -> horn.h: Nebelhorn, Sonar-Ping (U-Boot), Walgesang.
 # 16 Stufen ueber zwei YM-Kanaele (A+B), zwei Werte je Byte; jede Aufnahme mit eigener
-# Abspielrate (Timer D: 2457600/4/TDDR Hz), tiefe Klaenge langsamer, damit es in 512 KB passt.
+# Abspielrate (Timer D: 2457600/4/TDDR Hz); ab 1.0.1 (1 MB RAM) alle mit 4915 Hz.
 # Aufruf aus src/: python3 horn.py (braucht ffmpeg); Quellen in ../music/
 import struct, math, subprocess, os
 here = os.path.dirname(os.path.abspath(__file__))
@@ -41,7 +41,7 @@ def conv(name, mp3, ss, dur, tddr, lp, drive, fin, fout):
 
 lines = ['/* automatisch erzeugt von horn.py: Samples (Nebelhorn, Sonar, Wal) */',
          'const unsigned long smp_tab[%d] = {%s};' % (L * 2, ','.join('0x%08x,0x%08x' % (0x08000000 | x << 8, 0x09000000 | y << 8) for x, y in tab))]
-lines += conv('horn', 'nebelhorn.mp3', 1.33, 2.7, 180, 1600, 2.2, 0.03, 0.5)
-lines += conv('sonar', 'sonar.mp3', 0.48, 0.62, 180, 1600, 1.6, 0.01, 0.35)
-lines += conv('whale', 'wal.mp3', 12.1, 1.4, 255, 1100, 1.8, 0.1, 0.4)
+lines += conv('horn', 'nebelhorn.mp3', 1.33, 2.7, 125, 2200, 2.2, 0.03, 0.5)
+lines += conv('sonar', 'sonar.mp3', 0.48, 0.62, 125, 2200, 1.6, 0.01, 0.35)
+lines += conv('whale', 'wal.mp3', 12.1, 1.4, 125, 2200, 1.8, 0.1, 0.4)
 open(os.path.join(here, 'horn.h'), 'w').write('\n'.join(lines) + '\n')

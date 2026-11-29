@@ -2,7 +2,7 @@
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
 #define COLD __attribute__((optimize("Os")))   /* selten gebraucht: klein statt schnell */
-#define HS_VERSION "1.0"
+#define HS_VERSION "1.0.1"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -2061,7 +2061,7 @@ COLD static void update_objects(void)
             }
             break;
         case O_WRECK: {
-            short k = (short)(++o->t / 18);
+            short k = (short)(++o->t / 8);
             if (k >= SINK_N) { o->type = O_NONE; break; }
             o->spr = o->hp ? spr_cruiser_sink[k] : spr_ship_sink[k];
             if ((o->t & 7) == 0 && k < SINK_N - 2) {
@@ -2660,7 +2660,7 @@ static COLD void title_head(u8 *scr)
     put_band(scr, 177, 70, "rike", 12, 6, 10);
     put_text(scr, 1, 4, "NEBELSOFT", 12, -1);
     put_text(scr, 11, 4, "forever", 9, -1);
-    put_text(scr, 28, 4, "VERSION " HS_VERSION, 13, -1);
+    put_text(scr, 27, 4, "VERSION " HS_VERSION, 13, -1);
 }
 
 static COLD void title_static(u8 *scr, short page)
