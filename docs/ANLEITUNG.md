@@ -1,4 +1,4 @@
-# Harrier STrike – Version 1.0.1
+# Harrier STrike – Version 1.1
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
@@ -33,6 +33,11 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 1.1
+- **Fehler in 1.0.1 behoben:** Ins Paket von 1.0.1 war versehentlich eine Testfassung geraten. Dort startete der Harrier schon in der Luft statt vom Träger und war die ganze Zeit unverwundbar. 1.1 ist wieder die normale Spielfassung: Start auf dem Deck des Trägers, Unverwundbarkeit nur kurz nach einem Abschuss.
+- Damit das nicht wieder passiert, zeigt jede Testfassung im Titel „TESTBUILD“, und `src/mkrelease.sh` baut die Veröffentlichung immer ohne Testschalter und bricht ab, wenn doch eine Testfassung entsteht.
+- Das Spiel ist generell für einen ST mit **1 MB RAM** gebaut. Eine 512-KB-Fassung gibt es nicht mehr.
 
 ## Neu in 1.0.1 (1 MB RAM)
 - **Ziel ist jetzt ein ST mit 1 MB.** Auf einem 520 ST mit 512 KB meldet TOS „nicht genug Speicher“.
@@ -181,7 +186,7 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 
 ## Annahmen und Grenzen
 - Getestet in Hatari 2.4.1 als ST mit 1 MB (bis 1.0: 512 KB) und EmuTOS 1.3 (deutsch), von Festplatte und vom Disketten-Image. Ein echtes TOS 1.04 bzw. echte Hardware habe ich nicht getestet; es werden nur dokumentierte TOS-Aufrufe und Standard-Hardware (Shifter, MFP, ACIA, YM2149) benutzt.
-- Speicher: Programm und Daten belegen rund 425 KB. Ab 1.0.1 braucht das Spiel einen ST mit 1 MB; Version 1.0 (Ordner `release/v1.0`) läuft noch mit 512 KB.
+- Speicher: Programm und Daten belegen rund 425 KB. Das Spiel braucht einen ST mit 1 MB RAM.
 - Nur Farbmonitor (niedrige Auflösung), kein SM124.
 - Eine Levelkarte, die mit jeder Stufe dichter besetzt und schneller wird; vor dem Ziel wechseln Stadt, Schloss und Burg.
 - Die Bestenliste wird nur beim Beenden über Esc gespeichert, nicht beim Ausschalten oder Reset.

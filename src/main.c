@@ -2,7 +2,12 @@
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
 #define COLD __attribute__((optimize("Os")))   /* selten gebraucht: klein statt schnell */
-#define HS_VERSION "1.0.1"
+#define HS_VERSION "1.1"
+/* Testschalter (-DTEST...) machen eine Testversion; die zeigt "TEST" im Titel und darf nie ins Release */
+#if defined(TESTSTART) || defined(TESTINVUL) || defined(TESTKEYS) || defined(TESTLEVEL) || defined(TESTSPEED) || defined(TESTSCORE) || defined(TESTWEATHER) || defined(TESTNIGHT) || defined(TESTFOG) || defined(TESTBOLT) || defined(TESTPERF) || defined(TESTWHALE) || defined(TESTFLAK)
+#define HS_TESTBUILD 1
+static const char hs_testmark[] = "HS-TESTBUILD";
+#endif
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -2661,6 +2666,9 @@ static COLD void title_head(u8 *scr)
     put_text(scr, 1, 4, "NEBELSOFT", 12, -1);
     put_text(scr, 11, 4, "forever", 9, -1);
     put_text(scr, 27, 4, "VERSION " HS_VERSION, 13, -1);
+#ifdef HS_TESTBUILD
+    put_text(scr, 22, 4, hs_testmark + 3, 11, -1);
+#endif
 }
 
 static COLD void title_static(u8 *scr, short page)

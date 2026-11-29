@@ -1,4 +1,4 @@
-HARRIER STRIKE 1.0.1
+HARRIER STRIKE 1.1
 
 Benoetigt einen ST mit mindestens 1 MB RAM (z. B. 1040 ST).
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
@@ -55,3 +55,5 @@ Neu in 1.0: Bombenkrater bei Fehlwuerfen, LEVEL statt STUFE in der
 Anzeige, Sonar-Ping bei U-Booten, Walgesang beim Auftauchen der Wale.
 Neu in 1.0.1: braucht jetzt 1 MB RAM. Dafuer Samples wieder mit voller
 Abtastrate und sinkende Schiffe in 14 Phasen.
+Neu in 1.1: Fehler aus 1.0.1 behoben (Start wieder vom Traeger, keine
+Dauer-Unverwundbarkeit). Nur noch fuer 1 MB RAM.
