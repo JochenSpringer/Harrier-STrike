@@ -1,4 +1,4 @@
-# Harrier STrike – Version 0.13
+# Harrier STrike – Version 0.14
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
@@ -33,6 +33,10 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 0.14
+- **Rahmen flackert beim Abschuss:** Wird der Harrier abgeschossen oder stürzt ab, flackert der Bildschirmrand oben und unten (mit dem Hintergrund der Anzeige) gut eine Sekunde lang rot, gelb und weiß. Die seitlichen Ränder bleiben himmelfarben, weil sie auf dem ST dieselbe Farbe wie der Himmel benutzen.
+- **Banderole „rike“** etwas weiter links.
 
 ## Neu in 0.13
 - **Tempo wieder wie bis 0.11:** vier feste Stufen (rückwärts, Schweben „--“, Reiseflug „>“, Vollgas „>>“). Die stufenlose Beschleunigung aus 0.12 ruckelte bei hohem Tempo, und Bomben flogen fast waagerecht nach vorn. Beides ist damit wieder wie vorher.

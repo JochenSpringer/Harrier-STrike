@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.13"
+#define HS_VERSION "0.14"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -1118,9 +1118,11 @@ static void kill_obj(obj_t *o)
     hud_dirty = 2;
 }
 
+static short crash_flick;   /* Rahmen flackert nach einem Abschuss */
 static void crash(void)
 {
     if (pstate == P_CRASH || invul) return;
+    crash_flick = 36;
     pstate = P_CRASH; ptimer = 75;
     explode_at(pwx + 8, py - 2, 1);
     sfx_explo(80);
@@ -1241,7 +1243,7 @@ static void set_weather(void)
     else if (wx_fog) { wx_sky = 5; if (wx_ncloud < 6) wx_ncloud = 6; }
     set_pal((short)(wx_night ? (wx_fog ? 3 : 1) : (wx_fog ? 2 : 0)));
     set_sky(wx_sky);
-    horn_cool = 60;
+    horn_cool = 60; crash_flick = 0;
     whale_timer = (short)(120 + rndr(200));
 #ifdef TESTWHALE
     whale_timer = 30;
@@ -2326,7 +2328,7 @@ static COLD void title_head(u8 *scr)
     put_big(scr, 131, 50, "ST", 4, 3, 10, 10);
     put_big(scr, 128, 47, "ST", 4, 3, 14, 1);   /* Farben 14/1 im Titel umbelegt */
     fill_rect(scr, 128, 73, 64, 2, 12);
-    put_band(scr, 184, 70, "rike", 12, 6, 10);
+    put_band(scr, 177, 70, "rike", 12, 6, 10);
     put_text(scr, 1, 4, "NEBELSOFT", 12, -1);
     put_text(scr, 11, 4, "forever", 9, -1);
     put_text(scr, 28, 4, "VERSION " HS_VERSION, 13, -1);
@@ -2487,6 +2489,12 @@ static void game(void)
             update_objects();
             weather_update();
             if (horn_cool > 0) horn_cool--;
+            if (crash_flick > 0) {   /* oberer/unterer Rand (und Anzeigenhintergrund) flackern */
+                static const u16 fc[4] = { 0x700, 0x000, 0x760, 0x777 };
+                u16 c = --crash_flick ? fc[(crash_flick >> 1) & 3] : 0;
+                if (crash_flick) { raster_tab[0] = raster_tab[1] = raster_tab[25] = c; }
+                else { raster_tab[0] = sky_tab[wx_sky][0]; raster_tab[1] = sky_tab[wx_sky][1]; raster_tab[25] = sky_tab[wx_sky][25]; }
+            }
             PF(3, carrier_update());
             {   /* Cheat: dreimal L kurz hintereinander = 3 Extraleben */
                 static short l_prev, l_cnt; static u32 l_last;
