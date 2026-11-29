@@ -1,4 +1,4 @@
-# Harrier STrike – Version 0.12
+# Harrier STrike – Version 0.13
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
@@ -19,7 +19,7 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 | Joystick (Port 1 oder 0) | Tastatur | Wirkung |
 |---|---|---|
 | hoch / runter | Cursor ↑ / ↓ | steigen / sinken |
-| rechts / links | Cursor → / ← | Tempo stufenlos: rechts halten = schneller (bis 8 Pixel je Bild), links halten = bremsen. Bei 0 hält der Harrier kurz im Schwebeflug, weiter links = rückwärts |
+| rechts / links | Cursor → / ← | Tempo: rückwärts, Schweben, Reiseflug, Vollgas (links bei Tempo 0 = rückwärts) |
 | Feuer | Space | Bordkanone |
 | Feuer + runter | B oder Alternate | Bombe |
 | – | P | Pause |
@@ -34,10 +34,14 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
 
+## Neu in 0.13
+- **Tempo wieder wie bis 0.11:** vier feste Stufen (rückwärts, Schweben „--“, Reiseflug „>“, Vollgas „>>“). Die stufenlose Beschleunigung aus 0.12 ruckelte bei hohem Tempo, und Bomben flogen fast waagerecht nach vorn. Beides ist damit wieder wie vorher.
+- **Banderole im Titel** nur noch um 20 Grad geneigt, etwas weiter rechts, sodass das „T“ frei bleibt.
+
 ## Neu in 0.12
 - **Titelbild:** „rike“ steht jetzt als gelbe Banderole, um 45 Grad gekippt, quer über der rechten unteren Ecke des „ST“. Der vorbeifliegende Harrier ist dafür nach unten gewandert.
 - **Kürzere Pause nach „Mission erfüllt“** (knapp 3 statt 8 Sekunden), danach wird kurz „LEVEL x“ eingeblendet.
-- **Tempo stufenlos und doppelt so hoch:** Rechts halten beschleunigt gleichmäßig bis 8 Pixel je Bild (vorher 4), links halten bremst. Die Anzeige oben zeigt „>1“ bis „>8“, „--“ für Schweben und „<“ für rückwärts. Landen geht bis Tempo „>2“. Bei Vollgas braucht der ST etwas mehr Zeit je Bild, die Landschaft zieht deshalb gut 1,8-mal so schnell vorbei wie bisher, nicht ganz doppelt.
+- **Tempo stufenlos und doppelt so hoch (in 0.13 wieder zurückgenommen):** Rechts halten beschleunigt gleichmäßig bis 8 Pixel je Bild (vorher 4), links halten bremst. Die Anzeige oben zeigt „>1“ bis „>8“, „--“ für Schweben und „<“ für rückwärts. Landen geht bis Tempo „>2“. Bei Vollgas braucht der ST etwas mehr Zeit je Bild, die Landschaft zieht deshalb gut 1,8-mal so schnell vorbei wie bisher, nicht ganz doppelt.
 - **Wal und Hubschrauber** erst ab Level 2.
 - **Stadt nur in ungeraden Levels.** In Level 2, 6, 10 … steht dort ein **Palast** (weiß mit goldener Kuppel und zwei Minaretten), in Level 4, 8 … eine **Burg** (Rundtürme mit roten Dächern, Bergfried, Tor).
   - Beide brauchen **5 Bombentreffer**. Treffer 1 bis 4 brechen nacheinander Teile ab (Minarett, Kuppel, Flügel bzw. Mauer, Türme, Bergfried), es brennt und raucht. Der 5. Treffer bringt das Gebäude ganz zum Einsturz. Die Kanone hinterlässt nur Funken.

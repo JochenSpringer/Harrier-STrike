@@ -8,18 +8,18 @@ Gebirge, eine feindliche Stellung und eine Stadt, einen Palast oder eine Burg un
 
 ## Spielen
 
-Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.12`](release/v0.12) (ältere Versionen daneben):
+Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.13`](release/v0.13) (ältere Versionen daneben):
 
 - `HARRIER.PRG`: das Programm. Doppelklick im Desktop genügt, es schaltet selbst auf niedrige Auflösung.
 - `HARRIER.ST`: Disketten-Image (720 KB) mit Programm, `LIESMICH.TXT` und Quelltext im Ordner `QUELLE`.
-- `HARRIER-STRIKE-v0.12.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
+- `HARRIER-STRIKE-v0.13.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
 
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten.
 
 | Eingabe | Wirkung |
 |---|---|
 | Hoch / Runter | steigen / sinken |
-| Rechts / Links (halten) | Tempo stufenlos; bei 0 weiter links = rückwärts |
+| Rechts / Links | Tempo; bei Tempo 0 nochmal links = rückwärts |
 | Feuer / Space | Bordkanone |
 | Feuer + Runter, B oder Alt | Bombe |
 | P / Esc / M | Pause / Ende / Titelmusik an–aus |

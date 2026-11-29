@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.12"
+#define HS_VERSION "0.13"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -309,25 +309,23 @@ static void put_big(u8 *scr, short x, short y, const char *s, short sx, short sy
     }
 }
 
-/* Banderole: Band um 45 Grad gekippt (steigt nach rechts oben), Schrift darauf */
+/* Banderole: Band um 20 Grad gekippt (steigt nach rechts an), Schrift darauf, Groesse 1,5.
+   Abgetastet in halben Schriftpixeln: X = x0 + (U*180 + V*66)/256, Y = y0 + (V*180 - U*66)/256
+   (180/256 = 0,75*cos20, 66/256 = 0,75*sin20) */
 static void put_band(u8 *scr, short x0, short y0, const char *t, short cb, short ce, short ct)
 {
-    short n = 0, u, v, k, r, b;
+    short n = 0, U, V;
     while (t[n]) n++;
-    for (u = -3; u < n * 8 + 3; u++)
-        for (v = -2; v <= 9; v++) {
-            short X = x0 + u + v, Y = y0 + v - u, c = (v == -2 || v == 9) ? ce : cb;
-            plot(scr, X, Y, c); plot(scr, X + 1, Y, c);
+    for (U = -6; U < n * 16 + 6; U++)
+        for (V = -5; V < 21; V++) {
+            short X = x0 + (short)((U * 180L + V * 66L) >> 8), Y = y0 + (short)((V * 180L - U * 66L) >> 8);
+            short c = (V < -3 || V > 18) ? ce : cb;
+            if (U >= 0 && U < n * 16 && V >= 0 && V < 16) {
+                const u8 *f = font8[(u8)t[U >> 4]];
+                if (f[V >> 1] & (0x80 >> ((U >> 1) & 7))) c = ct;
+            }
+            plot(scr, X, Y, c);
         }
-    for (k = 0; k < n; k++) {
-        const u8 *f = font8[(u8)t[k]];
-        for (r = 0; r < 8; r++)
-            for (b = 0; b < 8; b++)
-                if (f[r] & (0x80 >> b)) {
-                    short X = x0 + k * 8 + b + r, Y = y0 + r - k * 8 - b;
-                    plot(scr, X, Y, ct); plot(scr, X + 1, Y, ct);
-                }
-    }
 }
 
 static void fill_rect(u8 *scr, short x, short y, short w, short h, short c)
@@ -988,8 +986,7 @@ static short is_enemy(short t) { return t >= O_TANK && t <= O_GMISSILE; }
 
 /* ---------------- Spielzustand ---------------- */
 static s16 pwx, px, py, pdesired, speed;
-static s16 vel, pacc;   /* stufenloses Tempo in 1/8 Pixel je Bild: -16 (rueckwaerts) bis 64 (8 Pixel) */
-#define VEL_MAX 64
+static s16 vel, pacc;   /* Tempo in 1/8 Pixel je Bild (= Stufe * 16) */
 static void vel_cat(void) { speed = (s16)(vel < 0 ? -1 : vel == 0 ? 0 : vel <= 16 ? 1 : 2); }
 static s16 fuel, bombs, ammo, lives;
 static u32 score, next_bonus;
@@ -2001,15 +1998,10 @@ static void update_player(void)
     /* Geschwindigkeit */
     if (spdcool) spdcool--;
     else if (pstate == P_FLY) {
-        /* stufenlos: rechts beschleunigt, links bremst; bei 0 kurz halten (Schweben), dann rueckwaerts */
-        short ov = vel;
-        if (in_right && vel < VEL_MAX) vel++;
-        if (in_left) {
-            if (vel > 0) { vel -= 2; if (vel <= 0) { vel = 0; spdcool = 14; } }
-            else if (vel > -16) vel--;
-        }
-        if (vel != ov && ((frame & 3) == 0 || (vel <= 0) != (ov <= 0))) hud_dirty = 2;
-        vel_cat();
+        /* vier feste Stufen (rueckwaerts, Schweben, Reiseflug, Vollgas) wie bis 0.11 */
+        if (in_right && speed < 2) { speed++; spdcool = 12; hud_dirty = 2; }
+        if (in_left && speed > -1) { speed--; spdcool = 12; hud_dirty = 2; }
+        vel = (s16)(speed * 16);
     }
     /* Hoehe */
     if (pstate == P_FLY) {
@@ -2049,11 +2041,11 @@ static void update_player(void)
     if (pstate == P_FLY) {
         if (in_fire && !firecool && ammo > 0) {
             obj_t *b = new_obj(O_BULLET, pwx + 30, py + 7);
-            if (b) { b->vx = (short)(vel / 4 + 10); b->t = 22; ammo--; firecool = 3; sfx_b(1, 6, 0x40); hud_dirty = 2; }
+            if (b) { b->vx = (short)(speed * 2 + 10); b->t = 22; ammo--; firecool = 3; sfx_b(1, 6, 0x40); hud_dirty = 2; }
         }
         if (in_bomb && !bombcool && bombs > 0) {
             obj_t *b = new_obj(O_BOMB, pwx + 14, py + 11);
-            if (b) { b->vx = (short)(vel / 4); bombs--; bombcool = 10; sfx_b(2, 40, 0x50); hud_dirty = 2; }
+            if (b) { b->vx = speed * 2; bombs--; bombcool = 10; sfx_b(2, 40, 0x50); hud_dirty = 2; }
         }
     }
 
@@ -2134,8 +2126,7 @@ static void draw_hud(u8 *scr)
     num_str(buf, level, 1);
     hud_put(0, 20, buf, 9);
     hud_put(0, 21, " TEMPO ", 13);
-    if (vel <= 0) hud_put(0, 28, vel < 0 ? "< " : "--", 12);
-    else { char t[3] = { '>', (char)('0' + (vel + 7) / 8), 0 }; hud_put(0, 28, t, 12); }
+    hud_put(0, 28, speed < 0 ? "< " : speed == 0 ? "--" : speed == 1 ? "> " : ">>", 12);
     hud_put(0, 30, " LEBEN", 13);
     if (lives <= 4) {
         for (i = 0; i < 4; i++) { hud_ch[0][36 + i] = (u8)(i < lives ? 3 : ' '); hud_fg[0][36 + i] = 12; }
@@ -2331,11 +2322,11 @@ static COLD void title_head(u8 *scr)
     fast_clear(scr, 32000L);
     HW_PAL[14] = 0x600; HW_PAL[1] = 0x500;   /* Tiefrot fuer "ST"; das Spiel setzt die Palette neu */
     put_big(scr, 48, 20, "HARRIER", 4, 3, 12, 11);
-    /* STrike: "ST" gross in Tiefrot mittig unter HARRIER, "rike" als gekippte Banderole ueber der rechten unteren Ecke */
+    /* STrike: "ST" gross in Tiefrot mittig unter HARRIER, "rike" als um 20 Grad gekippte Banderole ueber der rechten unteren Ecke */
     put_big(scr, 131, 50, "ST", 4, 3, 10, 10);
     put_big(scr, 128, 47, "ST", 4, 3, 14, 1);   /* Farben 14/1 im Titel umbelegt */
     fill_rect(scr, 128, 73, 64, 2, 12);
-    put_band(scr, 172, 82, "rike", 12, 6, 10);
+    put_band(scr, 184, 70, "rike", 12, 6, 10);
     put_text(scr, 1, 4, "NEBELSOFT", 12, -1);
     put_text(scr, 11, 4, "forever", 9, -1);
     put_text(scr, 28, 4, "VERSION " HS_VERSION, 13, -1);
@@ -2525,7 +2516,7 @@ static void game(void)
             if (msg_timer > 0) msg_timer--;
             TM(1);
             /* Gelaendestreifen nachladen */
-            terrain_work((short)(150 + (vel > 16 ? (vel - 16) * 4 : 0)));
+            terrain_work(150);
         }
         TM(2);
         draw_frame(screens[backbuf]);
