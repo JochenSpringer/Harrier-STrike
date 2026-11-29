@@ -1,4 +1,4 @@
-HARRIER STRIKE 1.1
+HARRIER STRIKE 1.2
 
 Benoetigt einen ST mit mindestens 1 MB RAM (z. B. 1040 ST).
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
@@ -55,5 +55,11 @@ Neu in 1.0: Bombenkrater bei Fehlwuerfen, LEVEL statt STUFE in der
 Anzeige, Sonar-Ping bei U-Booten, Walgesang beim Auftauchen der Wale.
 Neu in 1.0.1: braucht jetzt 1 MB RAM. Dafuer Samples wieder mit voller
 Abtastrate und sinkende Schiffe in 14 Phasen.
+Neu in 1.2: Bei Nebel gleiches Tempo wie bei klarem Wetter (Zeitausgleich).
+Feindliche Jets feuern Raketen. U-Boot-Raketen steigen erst senkrecht und
+fliegen dann gerade auf den Harrier zu (ausweichen moeglich). Nachts bringt
+der Tankwart Kaffee. Rosarote Katze, Abschuss -500. Leuchtreklamen CLUB,
+DISCO und BORDELL im Hafen.
+
 Neu in 1.1: Fehler aus 1.0.1 behoben (Start wieder vom Traeger, keine
 Dauer-Unverwundbarkeit). Nur noch fuer 1 MB RAM.

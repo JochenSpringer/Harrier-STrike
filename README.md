@@ -8,11 +8,11 @@ Gebirge, eine feindliche Stellung und eine Stadt, einen Hafen, ein Schloss oder 
 
 ## Spielen
 
-Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v1.1`](release/v1.1) (ältere Versionen daneben):
+Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v1.2`](release/v1.2) (ältere Versionen daneben):
 
 - `HARRIER.PRG`: das Programm. Doppelklick im Desktop genügt, es schaltet selbst auf niedrige Auflösung.
 - `HARRIER.ST`: Disketten-Image (720 KB) mit Programm, `LIESMICH.TXT` und Quelltext im Ordner `QUELLE`.
-- `HARRIER-STRIKE-v1.1.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
+- `HARRIER-STRIKE-v1.2.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
 
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten.
 

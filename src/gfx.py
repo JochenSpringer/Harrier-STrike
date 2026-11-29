@@ -170,6 +170,7 @@ S['ship'] = [
 "..8ffffffffffffffffffffffffff8..",
 "...bbbbbbbbbbbbbbbbbbbbbbbbbb...",
 ]
+S['gmis_u'] = [".9.",".9.",".9.",".9.",".9.",".9.","898",".b.",".c."]
 S['missile'] = [
 "9999bbcc",
 ".888....",
@@ -627,31 +628,36 @@ S['beam']=rows(beam(32,52))
 S['spot']=["........cccccccccccccccccccc........",".cccccccccccccccccccccccccccccccccc.","...c.c.cccccccccccccccccccccccc.c.c."]
 # ---- Hafen (eigene Gestaltung): Kneipe mit roter Leuchtreklame, Lagerhaus, Kran, Passanten ----
 def grid(w,h,c='.'): return [[c]*w for _ in range(h)]
-def pub(on):
-    w,h=24,26; g=grid(w,h,'7')
+NEON={'C':[".bb","b..","b..","b..",".bb"],'L':["b..","b..","b..","b..","bbb"],'U':["b.b","b.b","b.b","b.b","bbb"],
+ 'B':["bb.","b.b","bb.","b.b","bb."],'D':["bb.","b.b","b.b","b.b","bb."],'I':["bbb",".b.",".b.",".b.","bbb"],
+ 'S':[".bb","b..",".b.","..b","bb."],'O':[".b.","b.b","b.b","b.b",".b."],'R':["bb.","b.b","bb.","b.b","b.b"],
+ 'E':["bbb","b..","bb.","b..","bbb"]}
+def pub(on,word):
+    w,h=32,26; g=grid(w,h,'7')
     for x in range(w): g[0][x]='8'; g[1][x]='6'; g[2][x]='6'; g[h-1][x]='8'
     for y in range(3,h-1):
         for x in range(w):
             if (x*7+y*3)%11==0: g[y][x]='6'
-    B=["bb.","b.b","bb.","b.b","bb."]; A=[".b.","b.b","bbb","b.b","b.b"]; R=["bb.","b.b","bb.","b.b","b.b"]
     for y in range(4,11):
-        for x in range(3,21): g[y][x]='a'
+        for x in range(1,31): g[y][x]='a'
     neon='b' if on else '8'
-    for k,L in enumerate((B,A,R)):
+    x0=(w-(len(word)*4-1))//2
+    for k,ch in enumerate(word):
+        L=NEON[ch]
         for y in range(5):
             for x in range(3):
-                if L[y][x]=='b': g[5+y][6+k*5+x]=neon
-    for lx in (1,21):   # rote Laternen
+                if L[y][x]=='b': g[5+y][x0+k*4+x]=neon
+    for lx in (1,29):   # rote Laternen
         g[12][lx]='8'; g[13][lx]='b' if on else '6'; g[13][lx+1]='b' if on else '6'; g[14][lx]='b'; g[14][lx+1]='b'
-    for wx in (3,16):
+    for wx in (4,23):
         for y in range(15,20):
             for x in range(wx,wx+5): g[y][x]='b' if x==wx or x==wx+4 else 'c'
     for y in range(17,h-1):
-        for x in range(10,14): g[y][x]='a'
-    g[16][11]='b'; g[16][12]='b'
+        for x in range(14,18): g[y][x]='a'
+    g[16][15]='b'; g[16][16]='b'
     return rows(g)
-S['pub0']=pub(1)
-S['pub1']=pub(0)
+for i,wd in enumerate(("CLUB","DISCO","BORDELL")):
+    S['pub%d_on'%i]=pub(1,wd); S['pub%d_off'%i]=pub(0,wd)
 def warehouse():
     w,h=32,20; g=grid(w,h,'d')
     for x in range(w): g[0][x]='8'; g[1][x]='8' if x%2 else 'd'; g[h-1][x]='8'
@@ -687,14 +693,22 @@ S['lady0']=[".cc..",".33..",".bb..","3bb3.",".aa..",".33..",".33..",".aa.."]
 S['lady1']=[".cc..",".33..",".bb3.","3bb..",".aa..",".33..",".33..",".aa.."]
 S['sailor0']=[".99..",".33..","2992.",".99..",".22..",".2.2.","2...2"]
 S['sailor1']=[".99..",".33..",".992.",".99..",".22..","..2..",".2.2."]
-S['cat0']=["b.b....9","9b9...b.",".b9b9b9.",".9b9b9b.",".b.b..b."]
-S['cat1']=["b.b.....","9b9...b9",".b9b9b9.",".9b9b9b.","b.b..b.."]
+def catspr(rows_):
+    out=[]
+    for y,r in enumerate(rows_):
+        out.append(''.join(('b' if (x+y)%2==0 else '9') if c=='P' else c for x,c in enumerate(r)))
+    return out
+S['cat0']=catspr([".P.P.......",".PPP......P","PaPP.....P.",".PPPPPPPPP.","..PPPPPPPP.","..P.P..P.P.",".P...P.P..P"])
+S['cat1']=catspr([".P.P.......",".PPP.....P.","PaPP.....P.",".PPPPPPPPP.","..PPPPPPPP.","...PP...PP.","...P.P..P.P"])
 
 # Tankwart (blauer Overall, Muetze), bringt ein Mettbroetchen
 S['att0']=[".22....",".33....",".2223b3",".222...",".22....",".2.2...","2...2.."]
 S['att1']=[".22....",".33....",".2223b3",".222...",".22....","..2....",".2.2..."]
 S['att2']=[".22....",".33....",".2222..",".222...",".22....",".2.2...","2...2.."]
 S['att3']=[".22....",".33....",".2222..",".222...",".22....","..2....",".2.2..."]
+# nachts: Kaffeetasse (weiss) mit Dampf
+S['attc0']=[".22..9.",".33.9..",".22299.",".222...",".22....",".2.2...","2...2.."]
+S['attc1']=[".22.9..",".33..9.",".22299.",".222...",".22....","..2....",".2.2..."]
 # Pilot im Rettungs-Schlauchboot (eigene Gestaltung), 2 Paddelphasen
 S['raft0']=["....dd......","....dd..8...","...eeee8....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]
 S['raft1']=["....dd......","..8.dd......","...8eee.....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]
