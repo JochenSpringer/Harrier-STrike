@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.19"
+#define HS_VERSION "0.20"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -34,7 +34,8 @@ extern void sv_shift(const u16 *w, u16 *a, u16 *pa, short sh, short rows);
 extern void sv_copy(const u16 *w, u16 *a, short rows);
 extern void c2p_rows(const u8 *colbuf4, u16 *sw, const u32 *tab, short rows);
 extern void land_fill(u8 *col, const u8 *lut, const u8 *nz, short d, short rows);
-extern void spr_fast(u16 *dst, const u16 *d, short W, short h, short sh);
+extern void spr_fast(u16 *dst, const u16 *d, short W, short h, short sh, short skip);
+extern void spr_mono(u16 *dst, const u16 *d, short W, short h, short sh, short skip);
 extern volatile u32 vbl_count;
 extern volatile u8 vbl_chain;
 extern volatile u8 vbl_ta;
@@ -397,34 +398,53 @@ static void draw_spr(u8 *scr, const u16 *spr, short x, short y)
     col = x >> 4;
     mark_rows(y, h);
     row = (u16 *)(scr + y * 160) + col * 4;
-    if (col >= 0 && col + W <= 19) { spr_fast(row, d, W, h, sh); return; }
-    for (r = 0; r < h; r++) {
-        u16 *p = row;
-        for (i = 0; i < W; i++, d += 5, p += 4) {
-            short c = col + i;
-            u16 m = d[0];
-            if (!m) continue;
-            if (sh == 0) {
-                if (c >= 0 && c < 20) {
-                    u16 nm = (u16)~m;
-                    for (k = 0; k < 4; k++) p[k] = (u16)((p[k] & nm) | d[k + 1]);
-                }
-            } else {
-                u32 mm = ((u32)m << 16) >> sh;
-                if (c >= 0 && c < 20) {
-                    u16 nm = (u16)~(mm >> 16);
-                    for (k = 0; k < 4; k++)
-                        p[k] = (u16)((p[k] & nm) | (u16)(((u32)d[k + 1] << 16 >> sh) >> 16));
-                }
-                if (c + 1 >= 0 && c + 1 < 20) {
-                    u16 nm = (u16)~(u16)mm;
-                    for (k = 0; k < 4; k++)
-                        p[k + 4] = (u16)((p[k + 4] & nm) | (u16)((u32)d[k + 1] << 16 >> sh));
+    if (col >= 0 && col + W <= 19) { spr_fast(row, d, W, h, sh, 0); return; }
+    {   /* teilweise ausserhalb: voll sichtbare Woerter schnell, die Randwoerter einzeln */
+        short i0 = col < 0 ? -col : 0, i1 = 19 - col, e;
+        if (i1 > W) i1 = W;
+        if (i1 > i0) spr_fast(row + (i0 << 2), d + i0 * 5, i1 - i0, h, sh, (short)((W - (i1 - i0)) * 10));
+        for (e = 0; e < 2; e++) {
+            const u16 *dd;
+            u16 *rr;
+            i = e ? i1 : i0 - 1;
+            if (i < 0 || i >= W || (e && i < i0)) continue;
+            dd = d + i * 5; rr = row + (i << 2);
+            for (r = 0; r < h; r++, dd += W * 5, rr += 80) {
+                short c = col + i;
+                u16 m = dd[0], *p = rr;
+                if (!m) continue;
+                if (sh == 0) {
+                    if (c >= 0 && c < 20) {
+                        u16 nm = (u16)~m;
+                        for (k = 0; k < 4; k++) p[k] = (u16)((p[k] & nm) | dd[k + 1]);
+                    }
+                } else {
+                    u32 mm = ((u32)m << 16) >> sh;
+                    if (c >= 0 && c < 20) {
+                        u16 nm = (u16)~(mm >> 16);
+                        for (k = 0; k < 4; k++)
+                            p[k] = (u16)((p[k] & nm) | (u16)(((u32)dd[k + 1] << 16 >> sh) >> 16));
+                    }
+                    if (c + 1 >= 0 && c + 1 < 20) {
+                        u16 nm = (u16)~(u16)mm;
+                        for (k = 0; k < 4; k++)
+                            p[k + 4] = (u16)((p[k + 4] & nm) | (u16)((u32)dd[k + 1] << 16 >> sh));
+                    }
                 }
             }
         }
-        row += 80;
     }
+}
+
+/* einfarbiges Sprite (Farbe 9, z. B. Nebel): schnell, angeschnittene Randwoerter entfallen */
+static void draw_mono(u8 *scr, const u16 *spr, short x, short y)
+{
+    short W = (short)spr[0], h = (short)spr[1], col = x >> 4, i0, i1;
+    if (x <= -(W * 16) || x >= 320 || y < PF_TOP) return;
+    i0 = col < 0 ? -col : 0; i1 = 19 - col; if (i1 > W) i1 = W;
+    if (i1 <= i0) return;
+    mark_rows(y, h);
+    spr_mono((u16 *)(scr + y * 160) + (col + i0) * 4, spr + 3 + i0 * 5, i1 - i0, h, x & 15, (short)((W - (i1 - i0)) * 10));
 }
 
 /* ---------------- Gelaende ---------------- */
@@ -734,7 +754,8 @@ typedef struct { s16 type, x; } spawn_t;
 #define MAXSPAWN 240
 static spawn_t spawns[MAXSPAWN];
 static short nspawn, next_spawn;
-static short level, harbour;
+static short level, harbour, sub_seen;
+static short att_st, att_x, att_t, att_done;   /* Tankwart: 1 hin, 2 uebergeben, 3 zurueck */
 static short hcur;
 static short pad_x0, pad_x1, goal_x0, goal_x1, deck_x0, deck_x1;
 static short depot_x, depot_ok;   /* eigene Tankstelle links der Landebahn */
@@ -814,9 +835,21 @@ static void sort_spawns(void)
 }
 
 #define COLD __attribute__((optimize("Os")))   /* selten gebraucht: klein statt schnell */
+/* Platz fuer ein U-Boot, nicht direkt neben einem Schiff (sonst verdeckt es das Schiff) */
+static COLD short sub_spot(short x0, short range)
+{
+    short n, k, x = x0;
+    for (n = 0; n < 12; n++) {
+        x = x0 + rndr(range);
+        for (k = 0; k < nspawn; k++)
+            if ((spawns[k].type == O_SHIP || spawns[k].type == O_CRUISER || spawns[k].type == O_SUB) && spawns[k].x > x - 90 && spawns[k].x < x + 60) break;
+        if (k == nspawn) break;
+    }
+    return x;
+}
 static COLD void gen_level(void)
 {
-    short x, d = level;
+    short x, k, d = level;
     short dens = d > 4 ? 4 : d;
     rnd_state = (u16)(0x1234 + level * 1417);
     nspawn = 0; next_spawn = 0;
@@ -829,9 +862,8 @@ static COLD void gen_level(void)
     add_spawn(O_CRUISER, 760);            /* feindlicher Zerstoerer */
     if (level >= 3) add_spawn(O_CRUISER, 1120);
     if (level >= 3) {   /* U-Boote: tauchen auf, feuern Boden-Luft-Raketen, tauchen wieder ab */
-        add_spawn(O_SUB, (short)(620 + rndr(200)));
-        if (level >= 5) add_spawn(O_SUB, (short)(900 + rndr(120)));
-        add_spawn(O_SUB, (short)(4680 + rndr(200)));
+        add_spawn(O_SUB, sub_spot(560, 300));
+        if (level >= 5) add_spawn(O_SUB, sub_spot(880, 200));
     }
     /* Kueste */
     hcur = 3;
@@ -891,13 +923,22 @@ static COLD void gen_level(void)
     gen_land(4140, 4240, T_ROCK, 26, 40, 30);
     gen_land(4240, 4296, T_GRASS, 12, 12, 28);
     hcur = 12;
-    harbour = (level & 3) == 3;
+    harbour = (level & 3) == 3; sub_seen = 0;
     if (harbour) {     /* Level 3, 7, ...: Hafen mit Kneipenviertel, Lagerhaeusern, Kraenen und Passanten */
         set_range(4296, 4620, T_CITY, 12);
-        for (x = 4300; x < 4520; x += 38 + rndr(8)) add_spawn(O_HOUSE, x);
+        /* Rotlichtviertel: vor den Kneipen stehen Frauen unter den Laternen (Art 1),
+           Matrosen schlendern umher (Art 2), dazu eine rosa Katze (Art 3); Art steckt in x & 3 */
+        for (x = 4300; x < 4520; x += 38 + rndr(8)) {
+            add_spawn(O_HOUSE, x);
+            if ((x >> 4) % 3 != 0) {
+                add_spawn(O_CIVIL, (short)(((x + 1) & ~3) | 1));
+                if (rndr(2)) add_spawn(O_CIVIL, (short)(((x + 19) & ~3) | 1));
+            }
+        }
         add_spawn(O_HOUSE, 4554);
         add_spawn(O_HOUSE, 4592);
-        for (x = 0; x < 5 + dens; x++) add_spawn(O_CIVIL, 4304 + rndr(240));
+        for (k = 0; k < 3 + dens; k++) add_spawn(O_CIVIL, (short)(((4304 + rndr(240)) & ~3) | 2));
+        add_spawn(O_CIVIL, (short)(((4330 + rndr(160)) & ~3) | 3));
         place_objects(4310, 4600, O_JEEP, 140 - dens * 10);
         place_objects(4330, 4600, O_FLAK, 170 - dens * 15);
     } else if (level & 1) {   /* ungerade Level: Stadt mit Haeusern und Hochhaeusern */
@@ -927,6 +968,7 @@ static COLD void gen_level(void)
     }
     for (x = 4620; x < LEVEL_PX + 32; x++) { hmap[x] = 3; tmap[x] = T_SEA; }
     place_objects(4640, 5040, O_SHIP, 220 - dens * 30);
+    if (level >= 3) add_spawn(O_SUB, sub_spot(4660, 300));
     goal_x0 = LEVEL_PX - 224; goal_x1 = goal_x0 + 200;
     carrier(goal_x0);
     /* kleine Bodenwellen glaetten, Kanten zu Traegern/Pad bleiben */
@@ -978,7 +1020,7 @@ static const u16 *spr_of(short type)
     case O_SUB: return spr_sub;
     case O_CGUN: return spr_cgun;
     case O_FSHOT: return spr_shell;
-    case O_CIVIL: return spr_civa0;
+    case O_CIVIL: return spr_sailor0;
     case O_DEBRIS: return spr_debris;
     case O_CHUTE: return spr_pilot;
     case O_AMINE: return spr_amine0;
@@ -1045,6 +1087,7 @@ static COLD void start_level(void)
 {
     short i;
     gen_level();
+    att_st = att_done = 0;
     for (i = 0; i < MAXOBJ; i++) objs[i].type = O_NONE;
     camx = 0;
     pwx = 48; px = 48; pdesired = 48;
@@ -1270,7 +1313,7 @@ static void set_weather(void)
 #endif
     if (wx_night && wx_fog) wx_sky = 6;
     else if (wx_night) wx_sky = 4;
-    else if (wx_fog) { wx_sky = 5; if (wx_ncloud < 6) wx_ncloud = 6; }
+    else if (wx_fog) { wx_sky = 5; if (wx_ncloud < 4) wx_ncloud = 4; }
     set_pal((short)(wx_night ? (wx_fog ? 3 : 1) : (wx_fog ? 2 : 0)));
     set_sky(wx_sky);
     horn_cool = 60; crash_flick = 0;
@@ -1547,6 +1590,14 @@ static void water_splash(short x)
     if (sp) { sp->fy = 0; sp->t = 0; }
     sfx_splash();
 }
+static const u16 *civ_spr(short kind, short ph)
+{
+    switch (kind) {
+    case 1: return ph ? spr_lady1 : spr_lady0;
+    case 3: return ph ? spr_cat1 : spr_cat0;
+    default: return ph ? spr_sailor1 : spr_sailor0;
+    }
+}
 /* Passant getroffen: 300 Punkte Abzug */
 static void civ_hit(obj_t *e)
 {
@@ -1554,7 +1605,7 @@ static void civ_hit(obj_t *e)
     if (st) st->t = 8;
     e->type = O_NONE;
     score = score > 300 ? score - 300 : 0; hud_dirty = 2;
-    show_msg("ZIVILIST GETROFFEN! -300", 100);
+    show_msg(e->fy == 3 ? "DIE ROSA KATZE! -300" : "ZIVILIST GETROFFEN! -300", 100);
 }
 /* Wal getroffen: taucht ab, 300 Punkte Abzug */
 static void whale_hit(obj_t *w)
@@ -1692,12 +1743,12 @@ COLD static void update_objects(void)
             o->y = (short)(gy - o->h + 1);
             if (o->type == O_SHIP) { o->y += 3; o->vx = -1; o->hp = 3; }
             if (o->type == O_CRUISER) { o->y += 5; o->hp = 6; }
-            if (o->type == O_SUB) { o->hp = 2; o->t = rndr(60); o->vy = o->h + 2; }
+            if (o->type == O_SUB) { o->hp = 2; o->t = 40 + rndr(16); o->vy = o->h + 2; }
             if (o->type == O_TANK || o->type == O_JEEP) { o->vx = (rnd() & 1) ? 1 : -1; o->fx = 40 + rndr(120); o->fy = 0; }
             if (o->type == O_TANK) o->hp = 2;
             if (o->type == O_BUNKER) o->hp = 2;
             if (o->type == O_HOUSE) o->hp = o->fx == 3 ? 2 : 3;
-            if (o->type == O_CIVIL) { o->fy = rndr(2); o->vx = (rnd() & 1) ? 1 : -1; }
+            if (o->type == O_CIVIL) { o->fy = sp->x & 3; o->vx = o->fy == 1 ? 0 : (rnd() & 1) ? 1 : -1; o->spr = civ_spr(o->fy, 0); o->w = (short)o->spr[2]; o->h = (short)o->spr[1]; o->y = (short)(ground_y(o->x + 2) - o->h + 1); }
             if (o->type == O_TOWER) o->hp = 3;
             if (o->type == O_PALACE || o->type == O_CASTLE) o->hp = 5;
             if (o->type == O_DEPOT && !depot_ok) o->type = O_NONE;
@@ -1873,13 +1924,14 @@ COLD static void update_objects(void)
             else if (ph < 80) o->vy = (short)(deep - (ph - 60) * (deep - 3) / 20);
             else if (ph < 220) {
                 o->vy = 3;
-                if ((ph == 100 || ph == 160) && sx > 20 && sx < 310 && pstate == P_FLY) {
+                if ((ph == 88 || ph == 140) && sx > 8 && sx < 310 && pstate == P_FLY) {
                     obj_t *m = new_obj(O_GMISSILE, o->x + 13, o->y + 3 - 4);
                     if (m) { m->vx = -6; m->vy = -44; m->t = 170; sfx_b(6, 30, 0x300); }
                 }
             } else if (ph < 240) o->vy = (short)(3 + (ph - 220) * (deep - 3) / 20);
             else o->vy = deep;
             if (ph == 60 || ph == 220) sfx_b(7, 24, 0x300);   /* Blubbern */
+            if (ph == 60 && !sub_seen && sx > 0 && sx < 300) { sub_seen = 1; show_msg("ACHTUNG: U-BOOT TAUCHT AUF!", 70); }
             break;
         }
         case O_FSHOT: {   /* Traeger-Flak: Geschoss gegen Lenkraketen */
@@ -1934,15 +1986,15 @@ COLD static void update_objects(void)
         case O_HOUSE:   /* Kneipe: rote Leuchtreklame flackert */
             if (o->fx == 1 && ((frame + i) & 3) == 0) o->spr = rndr(4) == 0 ? spr_pub1 : spr_pub0;
             break;
-        case O_CIVIL: { /* Passant schlendert auf der Strasse hin und her */
+        case O_CIVIL: { /* Frauen stehen unter den Laternen, Matrosen und die Katze laufen herum */
             o->t++;
-            if ((o->t & 3) == 0) {
+            if (o->vx && (o->t & (o->fy == 3 ? 1 : 3)) == 0) {
                 short nx = o->x + o->vx;
                 if (tmap[nx + 2] != T_CITY || tmap[nx + 4] != T_CITY || rndr(120) == 0) o->vx = -o->vx;
                 else o->x = nx;
             }
             o->y = (short)(ground_y(o->x + 2) - o->h + 1);
-            o->spr = (o->t & 8) ? (o->fy ? spr_civb1 : spr_civa1) : (o->fy ? spr_civb0 : spr_civa0);
+            o->spr = civ_spr(o->fy, (short)(o->fy == 1 ? ((o->t + i * 37) & 64) : (o->t & 8)));
             break;
         }
         case O_CHUTE:
@@ -2213,7 +2265,7 @@ static void update_player(void)
             if (in_down) py += 2;
         }
     } else if (pstate == P_DECK || pstate == P_LANDED) {
-        if (in_up && fuel > 0) { pstate = P_FLY; py -= 2; show_msg(0, 0); }
+        if (in_up && fuel > 0) { pstate = P_FLY; py -= 2; show_msg(0, 0); att_done = 0; }
     }
 
     /* Vorwaerts */
@@ -2275,6 +2327,7 @@ static void update_player(void)
                     pstate = P_LANDED;
                     if (on_pad && !depot_ok) show_msg("KEIN SPRIT - TANKSTELLE ZERST\x99RT", 120);
                     else show_msg("AUFTANKEN UND AUFMUNITIONIEREN", 120);
+                    if (on_pad && depot_ok && !att_st && !att_done) { att_st = 1; att_x = depot_x + 26; att_done = 1; }
                 }
                 hud_dirty = 2;
             } else if (invul) {
@@ -2291,6 +2344,18 @@ static void update_player(void)
         if (ammo < AMMO_MAX) { ammo += 4; if (ammo > AMMO_MAX) ammo = AMMO_MAX; ch = 1; }
         if (ch && (frame & 15) == 0) sfx_b(3, 10, 0x60);
         if (ch) hud_dirty = 2;
+    }
+    /* Tankwart bringt dem Piloten ein Mettbroetchen */
+    if (att_st && !depot_ok) att_st = 0;
+    if (att_st == 1 || att_st == 2) { if (pstate != P_LANDED) att_st = 3; }
+    if (att_st == 1) {
+        if (frame & 1) att_x++;
+        if (att_x >= pwx - 7) { att_st = 2; att_t = 60; show_msg("METTBR\x99TCHEN VOM TANKWART!", 100); sfx_b(5, 20, 0x80); }
+    } else if (att_st == 2) {
+        if (--att_t <= 0) att_st = 3;
+    } else if (att_st == 3) {
+        if (frame & 1) att_x--;
+        if (att_x <= depot_x + 26) att_st = 0;
     }
     /* Triebwerkston */
     /* Triebwerk: im Schwebeflug am lautesten, schneller = hoeher; am Boden Leerlauf */
@@ -2385,14 +2450,23 @@ static void draw_frame(u8 *scr)
     blit_rows(scr + TERR_Y * 160, &vbuf[s][0][c0 * 4], TERR_H, RINGW * 8);
     TM(5);
     /* Bodenobjekte zuerst, dann Luft */
+    PF(0, ({
+#ifndef NOSTARS
     if (wx_night) {   /* Mond und Sterne ganz hinten */
         static const short stx[10] = {12, 47, 95, 130, 171, 205, 238, 270, 299, 318}, sty[10] = {30, 52, 22, 64, 40, 70, 26, 58, 34, 48};
-        if (!wx_fog) for (i = 0; i < 10; i++) {
-            short x = (short)(((stx[i] - (camx >> 3)) % 320 + 320) % 320);
-            if (((frame >> 3) + i) % 7) draw_spr(scr, spr_twinkle, x, sty[i]);
+        if (!wx_fog) {
+            short sx0 = (short)(camx >> 3) % 320, tw = (short)((frame >> 3) & 0x3fff) % 7;
+            for (i = 0; i < 10; i++) {
+                short x = stx[i] - sx0;
+                if (x < 0) x += 320;
+                if (++tw == 7) tw = 0;
+                if (tw) { plot(scr, x, sty[i], 9); cur_dirty[sty[i]] = 1; }
+            }
         }
         draw_spr(scr, spr_moon, (short)(250 - ((camx >> 5) % 360)), 26);
     }
+#endif
+    }));
     for (i = 0; i < MAXOBJ; i++) {
         obj_t *o = &objs[i];
         if (o->type == O_PALACE || o->type == O_CASTLE) draw_landmark(scr, o);
@@ -2403,6 +2477,11 @@ static void draw_frame(u8 *scr)
             if (o->vy > 8) draw_spr(scr, spr_peri, o->x - camx + 14, 199 - SEA_H - 4);
         }
         else if (is_ground(o->type)) draw_spr(scr, o->spr, o->x - camx, o->y);
+    }
+    if (att_st) {
+        const u16 *a = att_st == 2 ? spr_att2 : att_st == 1 ? ((att_x & 4) ? spr_att1 : spr_att0) : ((att_x & 4) ? spr_att3 : spr_att2);
+        if (att_st == 2 && att_t > 30) a = spr_att0;
+        draw_spr(scr, a, att_x - camx, ground_y(att_x + 2) - 6);
     }
     draw_carrier_sink(scr);
     for (i = 0; i < MAXOBJ; i++) {
@@ -2416,18 +2495,22 @@ static void draw_frame(u8 *scr)
     }
     /* Wolken mit halber Geschwindigkeit (Parallaxe), vor den Gegnern */
     draw_bolt(scr);
+    PF(1, ({
     if (wx_fog) {   /* Nebelbaenke, gerastert: Dahinterliegendes scheint durch */
-        static const short fx[5] = {0, 150, 290, 420, 560}, fy[5] = {96, 112, 88, 120, 104};
-        for (i = 0; i < 5; i++) {
+        static const short fx[3] = {0, 220, 430}, fy[3] = {98, 116, 90};
+        for (i = 0; i < 3; i++) {
             short x = (short)(((fx[i] - ((camx * 3) >> 2)) % 640 + 640) % 640) - 80;
-            draw_spr(scr, spr_fog0, x, fy[i]);
+            draw_mono(scr, spr_fog0, x, fy[i]);
         }
     }
+    }));
+    PF(2, ({
     for (i = 0; i < wx_ncloud; i++) {
         static const short cx[8] = {40, 210, 390, 520, 130, 300, 470, 600}, cy[8] = {30, 72, 46, 100, 56, 22, 84, 38};
         short x = (short)(((cx[i] - (camx >> 1)) % 640 + 640) % 640) - 64;
         draw_spr(scr, wx_dark ? ((i & 1) ? spr_cloud3 : spr_cloud2) : ((i & 1) ? spr_cloud1 : spr_cloud0), x, cy[i]);
     }
+    }));
     if ((wx_night || wx_fog) && pstate == P_FLY && speed >= 0 && speed <= 1) {   /* Landescheinwerfer */
         short gy = ground_y(pwx + 18), ty = py + 11;
         if (gy - ty < 52 && gy > ty) {

@@ -1,4 +1,4 @@
-# Harrier STrike – Version 0.19
+# Harrier STrike – Version 0.20
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
@@ -8,7 +8,7 @@ Wälder, Gebirge und eine feindliche Stellung und landest am Ende auf dem zweite
 - `HARRIER.PRG` – das Programm (94 KB, braucht ca. 405 KB freien Speicher, läuft in Hatari mit 512 KB)
 - `HARRIER.ST` – Disketten-Image 720 KB (doppelseitig) mit `HARRIER.PRG`, `LIESMICH.TXT` und dem Quelltext im Ordner `QUELLE` (Atari-Zeilenenden CR/LF)
 - `quelltext/` – kompletter Quelltext: `main.c` (Spiel), `sys.s` (68000-Assembler: Start, Interrupts, Grafik, Tonzugriff), `gfx.py`/`gfx.h` (Grafiken), `music.py`/`music.h` (Titelmusik), `horn.py`/`horn.h` (Nebelhorn-Sample), `link.ld`, `mkprg.py` (PRG-Erzeugung), `build.sh`
-- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`, `screenshot-scheinwerfer.png`, `screenshot-blitz-tankstelle.png`, `screenshot-hafen.png`, `screenshot-hafen-zivilist.png`
+- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`, `screenshot-scheinwerfer.png`, `screenshot-blitz-tankstelle.png`, `screenshot-hafen.png`, `screenshot-hafen-zivilist.png`, `screenshot-mettbroetchen.png`
 - `titelmusik.mp3` – Aufnahme der Titelmusik aus dem Emulator
 - `fluggeraeusch.mp3`, `nebelhorn-im-spiel.mp3` – Aufnahmen des neuen Triebwerksgeräuschs und des Nebelhorns aus dem Emulator
 
@@ -33,6 +33,12 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 0.20
+- **Kein Bremsen mehr bei Nacht und Nebel:** Das Spiel lief dort langsamer, weil Sterne und Nebelbänke viel Rechenzeit kosteten (bei Nebel rund 45 % mehr pro Bild). Die Sterne werden jetzt als einzelne Punkte gesetzt, die Nebelbänke mit einer eigenen schnellen Routine gezeichnet (nur noch drei, etwas flachere Bänke). Damit ist das Tempo bei Nacht und Nebel fast gleich wie bei klarem Wetter.
+- **U-Boote besser sichtbar:** Sie lagen bisher oft direkt neben einem Schiff oder Zerstörer und waren kaum zu erkennen. Jetzt halten sie Abstand zu den Schiffen, tauchen kurz nach dem Erscheinen auf und feuern auch, wenn man mit Vollgas vorbeifliegt. Beim ersten Auftauchen im Level warnt „ACHTUNG: U-BOOT TAUCHT AUF!“.
+- **Mettbrötchen:** Landet der Harrier an der Tankstelle, kommt der Tankwart aus dem Häuschen und bringt dem Piloten ein Mettbrötchen („METTBRÖTCHEN VOM TANKWART!“).
+- **Rotlichtviertel im Hafen:** Vor den Kneipen stehen Frauen in Minirock, Top und Stiefeln unter den roten Laternen, Matrosen schlendern umher, und irgendwo streunt eine rosa Katze (eigene Figur). Wer jemanden trifft, verliert 300 Punkte.
 
 ## Neu in 0.19
 - **Hubschrauber fliegen bodennah:** Sie folgen dem Gelände knapp über dem Boden (über einer Stadt etwas höher, über den Dächern). Jets bleiben dagegen weiter oben am Himmel.

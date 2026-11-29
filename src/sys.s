@@ -603,7 +603,8 @@ c2p_rows:
 	movem.l	(%sp)+,%d2-%d3/%a2
 	rts
 
-| void spr_fast(u16 *dst, const u16 *d, short W, short h, short sh)
+| void spr_fast(u16 *dst, const u16 *d, short W, short h, short sh, short skip)
+| skip: Bytes, die am Ende jeder Quellzeile uebersprungen werden (Clipping)
 | Ziel vollstaendig sichtbar (W+1 Woerter breit)
 	.globl	spr_fast
 spr_fast:
@@ -643,7 +644,48 @@ spr_fast:
 	addq.l	#8,%a2
 	dbra	%d4,.Lsw
 .Lnext:	lea	160(%a1),%a1
+	add.w	54(%sp),%a0
 	dbra	%d6,.Lsr
+	movem.l	(%sp)+,%d2-%d7/%a2
+	rts
+
+| void spr_mono(u16 *dst, const u16 *d, short W, short h, short sh, short skip)
+| einfarbiges Sprite in Farbe 9 (Ebenen 0 und 3), nur die Maske wird geschoben
+	.globl	spr_mono
+spr_mono:
+	movem.l	%d2-%d7/%a2,-(%sp)
+	move.l	32(%sp),%a1
+	move.l	36(%sp),%a0
+	move.w	42(%sp),%d5
+	move.w	46(%sp),%d6
+	move.w	50(%sp),%d7
+	subq.w	#1,%d5
+	subq.w	#1,%d6
+.Lmr:	move.l	%a1,%a2
+	move.w	%d5,%d4
+.Lmw:	moveq	#0,%d0
+	move.w	(%a0),%d0
+	lea	10(%a0),%a0
+	beq.s	.Lmskip
+	swap	%d0
+	lsr.l	%d7,%d0
+	move.l	%d0,%d1
+	not.l	%d1
+	or.w	%d0,8(%a2)
+	or.w	%d0,14(%a2)
+	and.w	%d1,10(%a2)
+	and.w	%d1,12(%a2)
+	swap	%d0
+	swap	%d1
+	or.w	%d0,(%a2)
+	or.w	%d0,6(%a2)
+	and.w	%d1,2(%a2)
+	and.w	%d1,4(%a2)
+.Lmskip:	addq.l	#8,%a2
+	dbra	%d4,.Lmw
+	lea	160(%a1),%a1
+	add.w	54(%sp),%a0
+	dbra	%d6,.Lmr
 	movem.l	(%sp)+,%d2-%d7/%a2
 	rts
 

@@ -682,11 +682,19 @@ def crane():
     for x in range(1,13): g[42][x]='d'; g[43][x]='8'
     return rows(g)
 S['crane']=crane()
-S['civa0']=[".aa..",".33..","2222.",".22..",".22..",".a.a.","a...a"]
-S['civa1']=[".aa..",".33..",".222.",".22..",".22..","..a..",".a.a."]
-S['civb0']=[".66..",".33..","bbbb.",".bb..",".ff..",".f.f.","f...f"]
-S['civb1']=[".66..",".33..",".bbb.",".bb..",".ff..","..f..",".f.f."]
+# Rotlichtviertel: Frauen in Minirock, Top und Stiefeln; Matrosen; eine rosa Katze (rot-weiss gerastert)
+S['lady0']=[".cc..",".33..",".bb..","3bb3.",".aa..",".33..",".33..",".aa.."]
+S['lady1']=[".cc..",".33..",".bb3.","3bb..",".aa..",".33..",".33..",".aa.."]
+S['sailor0']=[".99..",".33..","2992.",".99..",".22..",".2.2.","2...2"]
+S['sailor1']=[".99..",".33..",".992.",".99..",".22..","..2..",".2.2."]
+S['cat0']=["b.b....9","9b9...b.",".b9b9b9.",".9b9b9b.",".b.b..b."]
+S['cat1']=["b.b.....","9b9...b9",".b9b9b9.",".9b9b9b.","b.b..b.."]
 
+# Tankwart (blauer Overall, Muetze), bringt ein Mettbroetchen
+S['att0']=[".22....",".33....",".2223b3",".222...",".22....",".2.2...","2...2.."]
+S['att1']=[".22....",".33....",".2223b3",".222...",".22....","..2....",".2.2..."]
+S['att2']=[".22....",".33....",".2222..",".222...",".22....",".2.2...","2...2.."]
+S['att3']=[".22....",".33....",".2222..",".222...",".22....","..2....",".2.2..."]
 # Pilot im Rettungs-Schlauchboot (eigene Gestaltung), 2 Paddelphasen
 S['raft0']=["....dd......","....dd..8...","...eeee8....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]
 S['raft1']=["....dd......","..8.dd......","...8eee.....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]
@@ -715,10 +723,10 @@ S['ruin0']=[
 # Nebelbank: gerastert, damit Dahinterliegendes durchscheint
 random.seed(21)
 fr=[]
-for y in range(14):
+for y in range(10):
     r=''
     for x in range(80):
-        cy=7; dy=abs(y-cy)/7.0
+        cy=5; dy=abs(y-cy)/5.0
         dens=max(0.0,1.0-dy*dy)*(0.6+0.4*math.sin(x*0.15+1.3))
         on=((x+y)%2==0) and random.random()<dens*1.3
         r+= '9' if on else '.'

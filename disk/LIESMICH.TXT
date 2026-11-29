@@ -1,4 +1,4 @@
-HARRIER STRIKE 0.19
+HARRIER STRIKE 0.20
 
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
@@ -48,3 +48,5 @@ Landescheinwerfer bei Nacht und Nebel.
 Neu in 0.19: Hubschrauber bodennah, Jets oben, Bomben und Kanone treffen
 feindliche Raketen, neue Tankstelle mit rundem NS-Schild, Hafen mit
 Kneipenviertel in Level 3, 7, ... (Passanten nicht treffen: -300).
+Neu in 0.20: bei Nacht und Nebel kein Tempoverlust mehr, U-Boote besser
+sichtbar, Tankwart bringt ein Mettbroetchen, Rotlichtviertel im Hafen.
