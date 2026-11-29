@@ -575,6 +575,9 @@ S['hole']=["..a8a.",".aabaa","a8aaba",".abaa.","..a8.."]
 # gelandeter Pilot laeuft davon (2 Phasen)
 S['walk0']=[".dd..",".dd..","eeee.",".ee..",".e.e.","e...e"]
 S['walk1']=[".dd..",".dd..",".eee.",".ee..","..e..",".e.e."]
+# Pilot im Rettungs-Schlauchboot (eigene Gestaltung), 2 Paddelphasen
+S['raft0']=["....dd......","....dd..8...","...eeee8....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]
+S['raft1']=["....dd......","..8.dd......","...8eee.....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]
 # U-Boot (eigene Gestaltung): flacher Rumpf, Turm mit Raketenluke; Sehrohr fuer getaucht
 S['sub']=[
 "..............d.............",

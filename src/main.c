@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.16"
+#define HS_VERSION "0.17"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -1552,6 +1552,21 @@ static void whale_maybe(void)
 
 /* eigener Traeger: Flak schiesst Lenkraketen ab, die in seine Naehe kommen */
 static short cflak_cool;
+/* Pilot landet im Wasser: Schlauchboot blaest sich auf */
+static void to_raft(obj_t *o)
+{
+    o->x -= 6; o->fx = 2; o->t = 0; o->spr = spr_raft0; o->w = 12; o->h = 6;
+    o->y = (short)(ground_y(o->x + 6) - 3);
+    sfx_splash();
+}
+
+static short flak_aimed(short i)
+{
+    short k;
+    for (k = 0; k < MAXOBJ; k++) if (objs[k].type == O_FSHOT && objs[k].hp == i) return 1;
+    return 0;
+}
+
 static void carrier_flak(void)
 {
     short c, i;
@@ -1562,16 +1577,16 @@ static void carrier_flak(void)
         gy = ground_y(gx) - 5;
         for (i = 0; i < MAXOBJ; i++) {
             obj_t *m = &objs[i];
-            if (m->type == O_GMISSILE && m->x > x0 - 70 && m->x < x0 + 270 && m->x - camx > 0 && m->x - camx < 316) {
+            if (m->type == O_GMISSILE && !flak_aimed(i) && m->x > x0 - 160 && m->x < x0 + 300 && m->x - camx > -4 && m->x - camx < 318) {
                 /* auf den Punkt zielen, an dem die Rakete in ein paar Bildern sein wird */
                 short tx = m->x + 4 + (m->vx >> 2), ty = m->y + 1 + (m->vy >> 2);
                 short dx = tx - gx, dy = ty - gy;
                 short adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
                 short dist = (adx > ady ? adx + ady / 2 : ady + adx / 2) + 1;
                 obj_t *f = new_obj(O_FSHOT, gx, gy);
-                if (f) {
-                    f->vx = (short)((s32)dx * 112 / dist); f->vy = (short)((s32)dy * 112 / dist);
-                    f->t = (short)(dist / 6 + 10);
+                if (f) {   /* das Geschoss folgt seiner Rakete und trifft sicher */
+                    f->vx = (short)((s32)dx * 160 / dist); f->vy = (short)((s32)dy * 160 / dist);
+                    f->t = 60; f->hp = i;
                     sfx_b(1, 6, 0x30);
                 }
                 cflak_cool = 6;
@@ -1815,6 +1830,19 @@ static void update_objects(void)
         }
         case O_FSHOT: {   /* Traeger-Flak: Geschoss gegen Lenkraketen */
             short k;
+            obj_t *m = &objs[o->hp < 0 ? 0 : o->hp];
+            if (o->hp >= 0 && m->type == O_GMISSILE) {   /* nachsteuern */
+                short dx = m->x + 4 - o->x, dy = m->y + 1 - o->y;
+                short adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
+                short dist = (adx > ady ? adx + ady / 2 : ady + adx / 2) + 1;
+                if (dist < 12) {
+                    explode_at(m->x - 4, m->y - 7, 0); sfx_explo(20);
+                    m->type = O_NONE; o->type = O_NONE;
+                    show_msg("TR\x8eGER-FLAK: RAKETE ABGESCHOSSEN", 60);
+                    break;
+                }
+                o->vx = (short)((s32)dx * 160 / dist); o->vy = (short)((s32)dy * 160 / dist);
+            } else o->hp = -1;
             o->fx += o->vx; o->fy += o->vy;
             o->x += o->fx >> 4; o->fx &= 15;
             o->y += o->fy >> 4; o->fy &= 15;
@@ -1850,10 +1878,20 @@ static void update_objects(void)
             if (o->y >= 199 - SEA_H || (o->vy > 0 && o->y >= ground_y(o->x + 2))) o->type = O_NONE;
             break;
         case O_CHUTE:
+            if (o->fx == 2) {   /* im Wasser: Schlauchboot paddelt langsam nach links */
+                short t = tmap[o->x + 6];
+                o->t++;
+                if ((o->t & 3) == 0) o->x--;
+                if (t == T_DECK) { o->type = O_NONE; break; }   /* hinter dem Traeger */
+                if (t != T_SEA) { o->fx = 1; o->t = 0; o->x += 4; o->spr = spr_walk0; o->w = 5; o->h = 6; o->y = (short)(ground_y(o->x + 2) - 5); break; }
+                o->y = (short)(ground_y(o->x + 6) - 3 + ((o->t >> 4) & 1));
+                o->spr = (o->t & 8) ? spr_raft1 : spr_raft0;
+                break;
+            }
             if (o->fx) {   /* gelandet: Pilot ohne Schirm laeuft langsam nach links aus dem Bild */
                 o->t++;
                 if (o->t & 1) o->x--;
-                if (tmap[o->x + 2] == T_SEA) { o->type = O_NONE; break; }
+                if (tmap[o->x + 2] == T_SEA) { to_raft(o); break; }
                 o->y = (short)(ground_y(o->x + 2) - o->h + 1);
                 o->spr = (o->t & 4) ? spr_walk1 : spr_walk0;
                 break;
@@ -1868,7 +1906,7 @@ static void update_objects(void)
             }
             if (o->y + o->h >= ground_y(o->x + o->w / 2)) {
                 short gx = o->x + o->w / 2;
-                if (tmap[gx] == T_SEA || tmap[gx] == T_BRIDGE) { o->type = O_NONE; break; }
+                if (tmap[gx] == T_SEA) { o->x = gx; to_raft(o); break; }
                 o->fx = 1; o->t = 0; o->x = gx - 2;
                 o->spr = spr_walk0; o->w = 5; o->h = 6;
                 o->y = (short)(ground_y(gx) - 5);

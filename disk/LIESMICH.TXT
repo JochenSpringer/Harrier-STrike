@@ -1,4 +1,4 @@
-HARRIER STRIKE 0.16
+HARRIER STRIKE 0.17
 
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
@@ -40,3 +40,5 @@ Neu in 0.15: eigenes 80er-Schild "NS" (Nebelsoft) auf der Tankstelle.
 Neu in 0.16: Flakgeschuetz auf den Traegern schiesst verfolgende
 Lenkraketen ab, U-Boote ab Level 3 tauchen auf, feuern Lenkraketen und
 tauchen wieder ab (getaucht unverwundbar).
+Neu in 0.17: Traeger-Flak trifft sicher, Piloten landen auch auf der
+Bruecke, im Wasser paddeln sie im Schlauchboot davon.

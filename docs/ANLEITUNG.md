@@ -1,4 +1,4 @@
-# Harrier STrike – Version 0.16
+# Harrier STrike – Version 0.17
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
@@ -8,7 +8,7 @@ Wälder, Gebirge und eine feindliche Stellung und landest am Ende auf dem zweite
 - `HARRIER.PRG` – das Programm (94 KB, braucht ca. 405 KB freien Speicher, läuft in Hatari mit 512 KB)
 - `HARRIER.ST` – Disketten-Image 720 KB (doppelseitig) mit `HARRIER.PRG`, `LIESMICH.TXT` und dem Quelltext im Ordner `QUELLE` (Atari-Zeilenenden CR/LF)
 - `quelltext/` – kompletter Quelltext: `main.c` (Spiel), `sys.s` (68000-Assembler: Start, Interrupts, Grafik, Tonzugriff), `gfx.py`/`gfx.h` (Grafiken), `music.py`/`music.h` (Titelmusik), `horn.py`/`horn.h` (Nebelhorn-Sample), `link.ld`, `mkprg.py` (PRG-Erzeugung), `build.sh`
-- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`
+- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`
 - `titelmusik.mp3` – Aufnahme der Titelmusik aus dem Emulator
 - `fluggeraeusch.mp3`, `nebelhorn-im-spiel.mp3` – Aufnahmen des neuen Triebwerksgeräuschs und des Nebelhorns aus dem Emulator
 
@@ -33,6 +33,11 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 0.17
+- **Träger-Flak trifft sicher:** Das Geschütz auf dem Träger steuert sein Geschoss jetzt der Lenkrakete hinterher und holt sie verlässlich herunter, sobald sie in Reichweite ist (auch etwas weiter links vom Träger als bisher). So kann man in Ruhe landen.
+- **Piloten auf der Brücke:** Ein Fallschirmspringer, der auf der Brücke aufsetzt, landet dort und läuft über die Brücke nach links davon. Wird die Brücke unter ihm zerbombt, fällt er ins Wasser.
+- **Schlauchboot:** Landet ein Pilot im Wasser (oder läuft ins Wasser), bläst sich ein gelbes Rettungs-Schlauchboot auf, mit dem er langsam nach links paddelt. Erreicht er Land, steigt er aus und läuft weiter.
 
 ## Neu in 0.16
 - **Träger-Flak:** Beide Flugzeugträger haben vorn auf dem Deck ein eigenes kleines Flakgeschütz. Verfolgt eine Lenkrakete den Harrier bis in die Nähe eines Trägers, nimmt das Geschütz sie unter Feuer und schießt sie meist ab („TRÄGER-FLAK: RAKETE ABGESCHOSSEN“). Der Träger hilft also, wenn man mit einer Rakete im Nacken zur Landung anfliegt.
