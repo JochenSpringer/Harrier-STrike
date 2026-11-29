@@ -1,4 +1,4 @@
-# Harrier STrike – Version 0.17
+# Harrier STrike – Version 0.18
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
@@ -8,7 +8,7 @@ Wälder, Gebirge und eine feindliche Stellung und landest am Ende auf dem zweite
 - `HARRIER.PRG` – das Programm (94 KB, braucht ca. 405 KB freien Speicher, läuft in Hatari mit 512 KB)
 - `HARRIER.ST` – Disketten-Image 720 KB (doppelseitig) mit `HARRIER.PRG`, `LIESMICH.TXT` und dem Quelltext im Ordner `QUELLE` (Atari-Zeilenenden CR/LF)
 - `quelltext/` – kompletter Quelltext: `main.c` (Spiel), `sys.s` (68000-Assembler: Start, Interrupts, Grafik, Tonzugriff), `gfx.py`/`gfx.h` (Grafiken), `music.py`/`music.h` (Titelmusik), `horn.py`/`horn.h` (Nebelhorn-Sample), `link.ld`, `mkprg.py` (PRG-Erzeugung), `build.sh`
-- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`
+- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`, `screenshot-scheinwerfer.png`, `screenshot-blitz-tankstelle.png`
 - `titelmusik.mp3` – Aufnahme der Titelmusik aus dem Emulator
 - `fluggeraeusch.mp3`, `nebelhorn-im-spiel.mp3` – Aufnahmen des neuen Triebwerksgeräuschs und des Nebelhorns aus dem Emulator
 
@@ -33,6 +33,13 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 0.18
+- **Eigentor:** Feindliche Lenkraketen zerstören auch feindliche Jets und Hubschrauber, wenn sie sie treffen („EIGENTOR! RAKETE TRIFFT FEIND“). Wer eine verfolgende Rakete geschickt an einem Gegner vorbeilockt, bekommt dessen Punkte.
+- **Bomben auf gelandete Piloten:** Piloten, die schon am Boden laufen oder im Schlauchboot sitzen, werden jetzt von Bomben getroffen (100 Punkte).
+- **Schloss statt Palast:** In Level 2 und 6 steht jetzt ein Märchenschloss im Stil der Romantik mit hellen Mauern, vielen schmalen Fenstern, steilen dunklen Dächern und spitzen Turmhelmen (eigene Gestaltung). Wie bisher hält es fünf Bombentreffer aus.
+- **Blitz trifft Tankstelle:** Bei Gewitter zieht der Mast der Tankstelle Blitze an. Schlägt einer ein, explodiert die Tankstelle samt Krater in der Landebahn (ohne Punktabzug, man war es ja nicht selbst). Danach gibt es dort keinen Sprit mehr.
+- **Landescheinwerfer:** Bei Nacht oder Nebel schaltet der Harrier im Schwebeflug und bei langsamem Flug dicht über dem Boden (unter etwa 50 Pixeln) einen Scheinwerfer ein. Ein Lichtkegel fällt nach unten und zeigt einen hellen Fleck auf dem Boden.
 
 ## Neu in 0.17
 - **Träger-Flak trifft sicher:** Das Geschütz auf dem Träger steuert sein Geschoss jetzt der Lenkrakete hinterher und holt sie verlässlich herunter, sobald sie in Reichweite ist (auch etwas weiter links vom Träger als bisher). So kann man in Ruhe landen.
@@ -59,7 +66,7 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - **Kürzere Pause nach „Mission erfüllt“** (knapp 3 statt 8 Sekunden), danach wird kurz „LEVEL x“ eingeblendet.
 - **Tempo stufenlos und doppelt so hoch (in 0.13 wieder zurückgenommen):** Rechts halten beschleunigt gleichmäßig bis 8 Pixel je Bild (vorher 4), links halten bremst. Die Anzeige oben zeigt „>1“ bis „>8“, „--“ für Schweben und „<“ für rückwärts. Landen geht bis Tempo „>2“. Bei Vollgas braucht der ST etwas mehr Zeit je Bild, die Landschaft zieht deshalb gut 1,8-mal so schnell vorbei wie bisher, nicht ganz doppelt.
 - **Wal und Hubschrauber** erst ab Level 2.
-- **Stadt nur in ungeraden Levels.** In Level 2, 6, 10 … steht dort ein **Palast** (weiß mit goldener Kuppel und zwei Minaretten), in Level 4, 8 … eine **Burg** (Rundtürme mit roten Dächern, Bergfried, Tor).
+- **Stadt nur in ungeraden Levels.** In Level 2, 6, 10 … steht dort ein **Märchenschloss** (helle Mauern, steile dunkle Dächer, spitze Türme; bis 0.17 ein Palast), in Level 4, 8 … eine **Burg** (Rundtürme mit roten Dächern, Bergfried, Tor).
   - Beide brauchen **5 Bombentreffer**. Treffer 1 bis 4 brechen nacheinander Teile ab (Minarett, Kuppel, Flügel bzw. Mauer, Türme, Bergfried), es brennt und raucht. Der 5. Treffer bringt das Gebäude ganz zum Einsturz. Die Kanone hinterlässt nur Funken.
   - Je Treffer 200 Punkte, für den Einsturz 2000.
 - **Fallschirme:** Fliegt der Harrier durch einen Schirm, fällt er in sich zusammen und verschwindet (ohne Absturz). Landet ein Fallschirmspringer auf festem Boden, legt er den Schirm ab und läuft langsam nach links aus dem Bild. Auf ihn wird nicht geschossen. Im Wasser verschwindet er.
@@ -150,7 +157,7 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Getestet in Hatari 2.4.1 als ST mit 512 KB und EmuTOS 1.3 (deutsch), von Festplatte und vom Disketten-Image. Ein echtes TOS 1.04 bzw. echte Hardware habe ich nicht getestet; es werden nur dokumentierte TOS-Aufrufe und Standard-Hardware (Shifter, MFP, ACIA, YM2149) benutzt.
 - Speicher: Programm und Daten belegen rund 405 KB. In Hatari mit 512 KB läuft es. Auf einem echten 520 ST mit TOS im RAM oder vielen Accessories könnte es knapp werden.
 - Nur Farbmonitor (niedrige Auflösung), kein SM124.
-- Eine Levelkarte, die mit jeder Stufe dichter besetzt und schneller wird; vor dem Ziel wechseln Stadt, Palast und Burg.
+- Eine Levelkarte, die mit jeder Stufe dichter besetzt und schneller wird; vor dem Ziel wechseln Stadt, Schloss und Burg.
 - Die Bestenliste wird nur beim Beenden über Esc gespeichert, nicht beim Ausschalten oder Reset.
 - F1 blendet eine kleine Tempoanzeige (VBLs pro Bild) ein.
 

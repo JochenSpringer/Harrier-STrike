@@ -469,42 +469,58 @@ def onion(w,h,col,edge):
             if g[y][x]==col and (x==0 or g[y][x-1]=='.' or x==w-1 or g[y][x+1]=='.'): g[y][x]=edge
     g[0][int(cx)]='c'; g[0][int(cx)+1]='c'
     return g
-# Palastfluegel 24x22: helle Mauer, Bogenfenster, Zinnenkante
-def pal_wing():
-    w,h=24,22; g=box(w,h,'9')
-    for x in range(w): g[0][x]='c' if x%3 else '.'; g[1][x]='3'
-    for x in range(w): g[h-1][x]='7'
-    for wx in (3,10,17):
-        for y in range(6,14):
-            for x in range(wx,wx+4):
-                top = y==6 and x in (wx,wx+3)
-                if not top: g[y][x]='2' if y>7 else 'f'
-        for y in range(15,17):
-            for x in range(wx,wx+4): g[y][x]='d'
-    for y in range(h): g[y][0]='d'; g[y][w-1]='d'
+# Maerchenschloss (eigene Gestaltung, angelehnt an Schloesser im Stil der Romantik):
+# helle Mauern, viele schmale Bogenfenster, steile dunkle Daecher und Spitzhelme
+def cone(w,h,col='1',edge='f',top=1.0):
+    g=box(w,h,'.'); cx=(w-1)/2.0
+    for y in range(h):
+        half=top/2.0+y*(w-top)/2.0/(h-1)
+        for x in range(w):
+            if abs(x-cx)<half: g[y][x]=col
+        for x in range(w):
+            if g[y][x]==col and (x==0 or g[y][x-1]=='.' or x==w-1 or g[y][x+1]=='.'): g[y][x]=edge
     return g
-def pal_main():
-    w,h=40,30; g=box(w,h,'9')
-    for x in range(w): g[0][x]='c'; g[1][x]='3'; g[h-1][x]='7'
-    for x in range(14,26):                    # grosses Tor
-        for y in range(16,h-1):
-            if not (y==16 and x in (14,25)): g[y][x]='6' if x not in (19,20) else '7'
-    for wx in (3,30):
-        for y in range(5,13):
-            for x in range(wx,wx+6): g[y][x]='2' if y>6 else 'f'
-    for wx in (15,):
-        for y in range(5,12):
-            for x in range(wx,wx+10): g[y][x]='2' if (x-wx)%3 else 'c'
-    for y in range(h): g[y][0]='d'; g[y][w-1]='d'
+def cwall(w,h,winrows,step,ww=1,x0=2):
+    g=box(w,h,'9')
+    for y in range(h): g[y][0]='d'; g[y][w-2]='d'; g[y][w-1]='d'
+    for x in range(w): g[h-1][x]='7'; g[h-2][x]='8' if x%4==0 else '7'
+    for wy in winrows:
+        for wx in range(x0,w-3,step):
+            for k in range(ww):
+                g[wy][wx+k]='f'; g[wy+1][wx+k]='f'; g[wy+2][wx+k]='a'
+            if ww>1: g[wy][wx]='9'; g[wy][wx+ww-1]='9'
     return g
-def minaret(h):
-    w=6; g=box(w,h,'9')
-    for y in range(h): g[y][0]='d'; g[y][w-1]='d'
-    for y in range(4,h,9): 
-        for x in range(w): g[y][x]='3'
-    for y in range(6,h-4,9): g[y][2]='f'; g[y][3]='f'
-    top=onion(6,7,'c','6')
-    return top+g
+def ring(g,y,col='3'):
+    for x in range(len(g[0])): g[y][x]=col
+def pad(g,w):
+    l=(w-len(g[0]))//2; r=w-len(g[0])-l
+    return [['.']*l+row+['.']*r for row in g]
+def cas_tall():       # schlanker hoher Rundturm mit Spitzhelm, 8 breit
+    body=cwall(8,42,(3,9,17,25,33),3)
+    ring(body,0); ring(body,1,'d'); ring(body,13); ring(body,14,'d')
+    return [list('...88...')]+cone(8,13)+body
+def cas_turret():     # kleines Tuermchen, 6 breit
+    body=cwall(6,30,(4,12,20),3)
+    ring(body,0)
+    return [list('..8...')]+cone(6,9)+body
+def cas_square():     # kantiger Turm mit Zinnen und kleinem Helm, 12 breit
+    body=cwall(12,42,(4,12,20,28),3)
+    ring(body,0)
+    crown=[list(''.join('9' if x%3!=2 else '.' for x in range(12)))]
+    return pad(cone(8,8),12)+crown+body
+def cas_palas():      # Hauptbau mit Erker und steilem Dach, 40 breit
+    body=cwall(40,28,(3,9,15),4,2,3)
+    for y in range(8,22):            # Erker (Balkone) links
+        for x in range(5,15): body[y][x]='3' if y in (8,13,18) else ('f' if (x%3==1 and y%5!=3) else '7')
+    ring(body,0)
+    roof=cone(40,14,'1','f',top=10)
+    for x in range(9,32,7): roof[6][x]='9'; roof[7][x]='f'   # Dachgauben
+    return roof+body
+def cas_wing():       # Seitenfluegel, 24 breit
+    body=cwall(24,22,(4,11),4,2,3)
+    ring(body,0)
+    roof=cone(24,8,'1','f',top=8)
+    return roof+body
 def broken(g, keep, seed):
     random.seed(seed)
     h=len(g); w=len(g[0])
@@ -518,13 +534,16 @@ def broken(g, keep, seed):
     # leere obere Zeilen weglassen, damit das Teil unten buendig bleibt
     while out and all(ch=='.' for ch in out[0]): out.pop(0)
     return out
-S['pal_wing']=rows(pal_wing())
-S['pal_main']=rows(pal_main())
-S['pal_dome']=rows(onion(26,18,'c','6'))
-S['pal_mina']=rows(minaret(34))
-S['pal_mina_b']=rows(broken(minaret(34),12,3))
-S['pal_dome_b']=rows(broken(onion(26,18,'c','6'),5,4))
-S['pal_wing_b']=rows(broken(pal_wing(),12,5))
+S['pal_tall']=rows(cas_tall())
+S['pal_tall_b']=rows(broken(cas_tall(),16,3))
+S['pal_turret']=rows(cas_turret())
+S['pal_turret_b']=rows(broken(cas_turret(),12,6))
+S['pal_square']=rows(cas_square())
+S['pal_square_b']=rows(broken(cas_square(),18,7))
+S['pal_palas']=rows(cas_palas())
+S['pal_palas_b']=rows(broken(cas_palas(),22,4))
+S['pal_wing']=rows(cas_wing())
+S['pal_wing_b']=rows(broken(cas_wing(),14,5))
 # Burg: graue Steine, Zinnen, Rundtuerme mit rotem Kegeldach
 def stones(w,h):
     g=box(w,h,'d')
@@ -575,6 +594,17 @@ S['hole']=["..a8a.",".aabaa","a8aaba",".abaa.","..a8.."]
 # gelandeter Pilot laeuft davon (2 Phasen)
 S['walk0']=[".dd..",".dd..","eeee.",".ee..",".e.e.","e...e"]
 S['walk1']=[".dd..",".dd..",".eee.",".ee..","..e..",".e.e."]
+# Landescheinwerfer: gerasterter Lichtkegel und Lichtfleck am Boden
+def beam(w,h):
+    g=box(w,h,'.'); cx=(w-1)/2.0
+    for y in range(h):
+        half=2+y*(w/2.0-2)/(h-1)
+        for x in range(w):
+            d=abs(x-cx)
+            if d<half and (x+y)%2==0 and (d<half*0.6 or (x//2+y)%3!=0): g[y][x]='c'
+    return g
+S['beam']=rows(beam(32,52))
+S['spot']=["........cccccccccccccccccccc........",".cccccccccccccccccccccccccccccccccc.","...c.c.cccccccccccccccccccccccc.c.c."]
 # Pilot im Rettungs-Schlauchboot (eigene Gestaltung), 2 Paddelphasen
 S['raft0']=["....dd......","....dd..8...","...eeee8....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]
 S['raft1']=["....dd......","..8.dd......","...8eee.....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]

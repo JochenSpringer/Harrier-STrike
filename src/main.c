@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.17"
+#define HS_VERSION "0.18"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -958,7 +958,7 @@ static const u16 *spr_of(short type)
     case O_JEEP: return spr_jeep;
     case O_HOUSE: return spr_house0;
     case O_TOWER: return spr_tower0;
-    case O_PALACE: return spr_pal_main;
+    case O_PALACE: return spr_pal_palas;
     case O_CASTLE: return spr_cas_keep;
     case O_RUIN: return spr_ruin0;
     case O_DEPOT: return spr_depot;
@@ -1204,6 +1204,7 @@ static void set_pal(short m)
     }
 }
 static short bolt_state, bolt_t, bolt_c, bolt_wx, bolt_seed;
+static void depot_blast(short bolt);
 
 static void set_sky(short k)
 {
@@ -1270,6 +1271,8 @@ static void weather_update(void)
         if (pstate != P_FLY || camx < 300 || camx > LEVEL_PX - 700) return;
         bolt_wx = pwx + 50 + rndr(190);
         if (bolt_wx > camx + 296) bolt_wx = camx + 296;
+        /* der Mast der Tankstelle zieht Blitze an */
+        if (depot_ok && depot_x + 21 - camx > 16 && depot_x + 21 - camx < 290 && rndr(2) == 0) bolt_wx = depot_x + 21;
         bolt_seed = (short)rnd(); bolt_state = 1; bolt_c = 0;
         return;
     }
@@ -1282,6 +1285,7 @@ static void weather_update(void)
             sky_flash(0x667);
             explode_at(bolt_wx, gy - 12, 0);
             thunder_d = 4 + rndr(12);
+            if (depot_ok && bolt_wx + 8 >= depot_x - 2 && bolt_wx + 8 <= depot_x + 38) depot_blast(1);
         }
         return;
     }
@@ -1474,16 +1478,16 @@ static void draw_landmark(u8 *scr, obj_t *o)
 {
     short x = o->x - camx, b = o->y + o->h, d = 5 - o->hp;
     if (o->type == O_PALACE) {
-        dspr(scr, d >= 1 ? spr_pal_mina_b : spr_pal_mina, x, b);
-        dspr(scr, d >= 4 ? spr_pal_wing_b : spr_pal_wing, x + 6, b);
-        dspr(scr, spr_pal_main, x + 30, b);
-        dspr(scr, d >= 2 ? spr_pal_dome_b : spr_pal_dome, x + 37, b - 30);
-        dspr(scr, d >= 3 ? spr_pal_wing_b : spr_pal_wing, x + 70, b);
-        dspr(scr, d >= 3 ? spr_pal_mina_b : spr_pal_mina, x + 94, b);
-        if (d >= 1) dspr(scr, spr_hole, x + 14, b - 8);
-        if (d >= 2) dspr(scr, spr_hole, x + 36, b - 18);
-        if (d >= 3) dspr(scr, spr_hole, x + 80, b - 6);
-        if (d >= 4) { dspr(scr, spr_hole, x + 58, b - 22); dspr(scr, spr_hole, x + 20, b - 2); }
+        dspr(scr, d >= 2 ? spr_pal_palas_b : spr_pal_palas, x + 6, b);
+        dspr(scr, d >= 1 ? spr_pal_tall_b : spr_pal_tall, x, b);
+        dspr(scr, spr_pal_turret, x + 44, b);
+        dspr(scr, d >= 3 ? spr_pal_square_b : spr_pal_square, x + 50, b);
+        dspr(scr, d >= 4 ? spr_pal_wing_b : spr_pal_wing, x + 62, b);
+        dspr(scr, d >= 4 ? spr_pal_turret_b : spr_pal_turret, x + 88, b);
+        if (d >= 1) dspr(scr, spr_hole, x + 1, b - 10);
+        if (d >= 2) dspr(scr, spr_hole, x + 30, b - 16);
+        if (d >= 3) dspr(scr, spr_hole, x + 53, b - 8);
+        if (d >= 4) { dspr(scr, spr_hole, x + 72, b - 6); dspr(scr, spr_hole, x + 20, b - 4); }
     } else {
         dspr(scr, d >= 2 ? spr_cas_tower_b : spr_cas_tower, x, b);
         dspr(scr, d >= 1 ? spr_cas_wall_b : spr_cas_wall, x + 14, b);
@@ -1510,7 +1514,7 @@ static void landmark_hit(obj_t *o, short bx)
         if (d) { d->vx = rndr(5) - 2; d->vy = -40 - rndr(30); d->fy = 0; }
     }
     for (i = 0; i < 4; i++) { obj_t *r = new_obj(O_RUIN, (short)(o->x + i * (o->w - 24) / 3), (short)(b - 4)); if (r) r->t = 0; }
-    show_msg(o->type == O_PALACE ? "PALAST ZERST\x99RT!" : "BURG ZERST\x99RT!", 100);
+    show_msg(o->type == O_PALACE ? "SCHLOSS ZERST\x99RT!" : "BURG ZERST\x99RT!", 100);
     score += 2000; hud_dirty = 2;
     sfx_explo(90);
     o->type = O_NONE;
@@ -1611,7 +1615,7 @@ static void tower_hit(obj_t *o)
     score += 50; hud_dirty = 2;
 }
 /* eigene Tankstelle zerbombt: heftige Explosion, linker Teil der Landebahn wird zum Krater */
-static void depot_blast(void)
+static void depot_blast(short bolt)
 {
     short i, x;
     depot_ok = 0;
@@ -1626,11 +1630,12 @@ static void depot_blast(void)
     for (x = pad_x0; x < pad_x0 + 52; x++) hcut[x] |= 0x80;
     rg_request(pad_x0, pad_x0 + 52);
     sfx_explo(70);
+    if (bolt) { show_msg("BLITZ TRIFFT TANKSTELLE!", 110); return; }
     score = score > 500 ? score - 500 : 0; hud_dirty = 2;
     show_msg("TANKSTELLE ZERST\x99RT! -500", 110);
 }
 
-static void update_objects(void)
+COLD static void update_objects(void)
 {
     short i;
     /* neue Bodenobjekte aktivieren */
@@ -1802,6 +1807,18 @@ static void update_objects(void)
             o->y += o->fy >> 4; o->fy &= 15;
             o->spr = o->vx < 0 ? spr_gmis_l : spr_gmis_r;
             if ((frame & 3) == 0) { obj_t *sm = new_obj(O_SMOKE, o->vx < 0 ? o->x + 9 : o->x - 3, o->y); if (sm) sm->t = 12; }
+            {   /* trifft auch eigene Flugzeuge */
+                short k;
+                for (k = 0; k < MAXOBJ; k++) {
+                    obj_t *e = &objs[k];
+                    if ((e->type == O_JET || e->type == O_HELI) && overlap(o->x, o->y, 10, 3, e->x, e->y, e->w, e->h)) {
+                        kill_obj(e); o->type = O_NONE; sfx_explo(30);
+                        show_msg("EIGENTOR! RAKETE TRIFFT FEIND", 60);
+                        break;
+                    }
+                }
+                if (o->type == O_NONE) break;
+            }
             if (--o->t <= 0 || o->y + 3 >= ground_y(o->x + 5) || o->y < PF_TOP - 8) {
                 explode_at(o->x - 4, o->y - 7, 0);
                 o->type = O_NONE;
@@ -1983,7 +2000,7 @@ static void update_objects(void)
                 if (!sea) explode_at(bx - 8, ground_y(bx) - 12, 0);
                 for (k = 0; k < MAXOBJ; k++)
                     if (objs[k].type == O_WHALE && bx > objs[k].x - 4 && bx < objs[k].x + objs[k].w + 4) { whale_hit(&objs[k]); sea = 0; }
-                if (depot_ok && bx > depot_x - 6 && bx < depot_x + 41) depot_blast();
+                if (depot_ok && bx > depot_x - 6 && bx < depot_x + 41) depot_blast(0);
                 for (k = 0; k < MAXOBJ; k++) {   /* eigene geparkte Harrier */
                     obj_t *e = &objs[k];
                     if (e->type == O_PARKED && bx > e->x - 6 && bx < e->x + e->w + 6) {
@@ -2005,6 +2022,13 @@ static void update_objects(void)
                         sea = 0;
                         if (e->type == O_CRUISER) { e->hp -= 3; if (e->hp > 0) { explode_at(bx - 8, e->y - 6, 1); continue; } }
                         kill_obj(e);
+                    }
+                }
+                for (k = 0; k < MAXOBJ; k++) {   /* gelandete Piloten (zu Fuss oder im Boot) */
+                    obj_t *e = &objs[k];
+                    if (e->type == O_CHUTE && e->fx && bx > e->x - 8 && bx < e->x + e->w + 8) {
+                        explode_at(e->x + e->w / 2 - 8, e->y - 8, 0);
+                        e->type = O_NONE; score += 100; hud_dirty = 2;
                     }
                 }
                 if (sea) water_splash(bx - 8);
@@ -2347,6 +2371,15 @@ static void draw_frame(u8 *scr)
         short x = (short)(((cx[i] - (camx >> 1)) % 640 + 640) % 640) - 64;
         draw_spr(scr, wx_dark ? ((i & 1) ? spr_cloud3 : spr_cloud2) : ((i & 1) ? spr_cloud1 : spr_cloud0), x, cy[i]);
     }
+    if ((wx_night || wx_fog) && pstate == P_FLY && speed >= 0 && speed <= 1) {   /* Landescheinwerfer */
+        short gy = ground_y(pwx + 18), ty = py + 11;
+        if (gy - ty < 52 && gy > ty) {
+            spr_ymax = gy;
+            draw_spr(scr, spr_beam, px + 2, ty);
+            spr_ymax = 200;
+            if (gy - ty < 51) draw_spr(scr, spr_spot, px, gy - 2);
+        }
+    }
     if (pstate != P_CRASH && pstate != P_OVER && !(invul & 4)) {
         draw_spr(scr, spr_harrier, px, py);
         /* Duesenstrahl beim Schweben */
@@ -2642,7 +2675,7 @@ static void game(void)
                 sfx_b(5, 60, 0x40);
             }
 #ifdef TESTKEYS
-            if (keytab[0x24]) { short q; spawn_air(); for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_JET || objs[q].type == O_HELI) objs[q].x -= 120; for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_JET || objs[q].type == O_HELI) kill_obj(&objs[q]); }
+            if (keytab[0x24]) { short q; spawn_air(); for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_JET || objs[q].type == O_HELI) objs[q].x -= 200; for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_JET || objs[q].type == O_HELI) kill_obj(&objs[q]); }
             if (keytab[0x23]) { short q; for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_CRUISER) objs[q].hp = 3; }
             if (keytab[0x25]) { short q; for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_SHIP || objs[q].type == O_CRUISER) kill_obj(&objs[q]); }
 #endif
