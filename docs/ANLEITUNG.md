@@ -1,4 +1,4 @@
-# Harrier STrike – Version 0.20
+# Harrier STrike – Version 1.0
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
@@ -33,6 +33,14 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 1.0
+- **Bombenkrater:** Eine Bombe, die nichts trifft, hinterlässt im Boden einen Krater: eine Mulde mit dunkel verbranntem Rand. Panzer und Jeeps müssen ihn umfahren. Auf Landebahn, Brücke, Träger und im Wasser entsteht kein Krater.
+- **„LEVEL“ statt „STUFE“** in der Anzeige oben.
+- **Sonar:** Taucht ein U-Boot auf oder ab, ertönt ein Sonar-Ping (Aufnahme von JS).
+- **Walgesang:** Taucht ein Wal auf, hört man seinen Gesang (Aufnahme von JS).
+- Die drei Aufnahmen (Nebelhorn, Sonar, Wal) laufen jetzt mit eigener Abtastrate: Nebelhorn und Sonar mit 3413 Hz, der tiefere Wal mit 2409 Hz. So passen alle drei zusammen mit dem Spiel in 512 KB.
+- Neues Titelbild im Repository.
 
 ## Neu in 0.20
 - **Kein Bremsen mehr bei Nacht und Nebel:** Das Spiel lief dort langsamer, weil Sterne und Nebelbänke viel Rechenzeit kosteten (bei Nebel rund 45 % mehr pro Bild). Die Sterne werden jetzt als einzelne Punkte gesetzt, die Nebelbänke mit einer eigenen schnellen Routine gezeichnet (nur noch drei, etwas flachere Bänke). Damit ist das Tempo bei Nacht und Nebel fast gleich wie bei klarem Wetter.

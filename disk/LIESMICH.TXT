@@ -1,4 +1,4 @@
-HARRIER STRIKE 0.20
+HARRIER STRIKE 1.0
 
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
@@ -50,3 +50,5 @@ feindliche Raketen, neue Tankstelle mit rundem NS-Schild, Hafen mit
 Kneipenviertel in Level 3, 7, ... (Passanten nicht treffen: -300).
 Neu in 0.20: bei Nacht und Nebel kein Tempoverlust mehr, U-Boote besser
 sichtbar, Tankwart bringt ein Mettbroetchen, Rotlichtviertel im Hafen.
+Neu in 1.0: Bombenkrater bei Fehlwuerfen, LEVEL statt STUFE in der
+Anzeige, Sonar-Ping bei U-Booten, Walgesang beim Auftauchen der Wale.

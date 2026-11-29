@@ -229,13 +229,14 @@ tdisr:
 	bclr	#4,0xfffffa11.w
 	rte
 
-| void smp_start(const u8 *p, short n)
+| void smp_start(const u8 *p, short n, short tddr)
 	.globl	smp_start
 smp_start:
 	move.w	%sr,-(%sp)
 	move.w	#0x2700,%sr
 	move.l	6(%sp),smp_ptr
 	move.w	12(%sp),smp_cnt
+	move.b	17(%sp),0xfffffa25.w	| Abspielrate dieses Samples
 	clr.b	smp_half
 	bset	#4,0xfffffa09.w
 	move.w	(%sp)+,%sr

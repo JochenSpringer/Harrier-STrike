@@ -8,11 +8,11 @@ Gebirge, eine feindliche Stellung und eine Stadt, einen Hafen, ein Schloss oder 
 
 ## Spielen
 
-Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.20`](release/v0.20) (ältere Versionen daneben):
+Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v1.0`](release/v1.0) (ältere Versionen daneben):
 
 - `HARRIER.PRG`: das Programm. Doppelklick im Desktop genügt, es schaltet selbst auf niedrige Auflösung.
 - `HARRIER.ST`: Disketten-Image (720 KB) mit Programm, `LIESMICH.TXT` und Quelltext im Ordner `QUELLE`.
-- `HARRIER-STRIKE-v0.20.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
+- `HARRIER-STRIKE-v1.0.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
 
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten.
 
@@ -50,11 +50,11 @@ Weitere Schalter sind `TESTLEVEL`, `TESTSCORE`, `TESTWEATHER`, `TESTNIGHT`, `TES
 | `src/sys.s` | 68000-Assembler: Start, Interrupts (VBL, Timer B, Timer D für Samples, IKBD), Grafikroutinen, GEMDOS, Division |
 | `src/gfx.py` → `gfx.h` | Grafiken als ASCII-Bilder und prozedural erzeugt |
 | `src/music.py` → `music.h` | Titelmusik für den YM2149 |
-| `src/horn.py` → `horn.h` | Nebelhorn-Sample (aus `music/nebelhorn.mp3`) für die Wiedergabe über zwei YM-Kanäle |
+| `src/horn.py` → `horn.h` | Samples für Nebelhorn, Sonar und Wal (aus `music/nebelhorn.mp3`, `music/sonar.mp3`, `music/wal.mp3`) für die Wiedergabe über zwei YM-Kanäle |
 | `src/link.ld`, `src/mkprg.py` | Linken bei Basis 0 und 65536, Relocation-Tabelle aus dem Unterschied, TOS-PRG schreiben |
 | `disk/` | `LIESMICH.TXT` und Skript für das Disketten-Image |
 | `music/titelmusik.mp3` | Aufnahme der Titelmusik aus dem Emulator |
-| `music/nebelhorn.mp3` | Ausgangs-Sample für das Nebelhorn |
+| `music/nebelhorn.mp3`, `music/sonar.mp3`, `music/wal.mp3` | Ausgangs-Samples (von JS) für Nebelhorn, U-Boot-Sonar und Walgesang |
 | `music/fluggeraeusch.mp3`, `music/nebelhorn-im-spiel.mp3` | Aufnahmen von Triebwerk und Nebelhorn aus dem Emulator |
 
 Getestet in Hatari 2.4 mit EmuTOS 1.3. Auf echter Hardware mit TOS 1.04 ist das Spiel noch nicht getestet.

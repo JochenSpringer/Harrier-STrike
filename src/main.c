@@ -1,7 +1,8 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.20"
+#define COLD __attribute__((optimize("Os")))   /* selten gebraucht: klein statt schnell */
+#define HS_VERSION "1.0"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -107,7 +108,7 @@ static u8 psg_r7;
 /* Auswahl und Wert in einem Langwort-Zugriff: der Sample-Interrupt kann nicht dazwischenfunken */
 static void psg(u8 r, u8 v) { *(volatile u32 *)0xffff8800 = ((u32)r << 24) | ((u32)v << 8); }
 #include "horn.h"
-extern void smp_start(const u8 *p, short n);
+extern void smp_start(const u8 *p, short n, short tddr);
 extern void smp_stop(void);
 extern volatile u16 smp_cnt;
 #include "music.h"
@@ -134,13 +135,14 @@ static volatile short thunder_d, thunder_t, blow_t, splash_t;   /* Donner: Verzo
 static volatile short horn_on;                 /* Nebelhorn-Sample laeuft (Kanaele A+B) */
 static u8 cur_mix = 0xff;
 static void set_mix(u8 m) { if (m != cur_mix) { cur_mix = m; psg(7, (u8)((psg_r7 & 0xc0) | m)); } }
-static void horn_play(void)
+static void smp_play(const u8 *p, short n, short tddr)
 {
     if (horn_on || music_on) return;
     horn_on = 1;
     set_mix(0x1f);              /* A, B: weder Ton noch Rauschen -> Lautstaerke als DAC; C Rauschen */
-    smp_start(horn_smp, HORN_LEN);
+    smp_start(p, n, tddr);
 }
+static void horn_play(void) { smp_play(horn_smp, HORN_LEN, HORN_TDDR); }
 void sound_tick(void)
 {
     static u8 wob;
@@ -481,7 +483,7 @@ static short land_color(short t, short d, short n)
     return 6;
 }
 
-static void terrain_init_tables(void)
+static COLD void terrain_init_tables(void)
 {
     short i, t, d;
     for (t = T_BEACH; t <= T_SNOW; t++) {
@@ -507,6 +509,11 @@ static void fill_column(short x, u8 *col)
         /* Zeilen zwischen Boden und Meeresspiegel sind Himmel */
         while (r < TERR_H && h - (TERR_H - 1 - r) < 0) { *col = 0; col += 16; r++; }
         land_fill(col, landlut[t], noise + (x & 127) + (r << 7), (short)(h - (TERR_H - 1 - r)), (short)(TERR_H - r));
+        if (hcut[x] & 0x40) {   /* Bombenkrater: verbrannter Boden */
+            short k;
+            for (k = 0; k < 3 && r + k < TERR_H; k++, col += 16)
+                *col = (u8)((k == 0 ? ((x & 1) ? 8 : 10) : k == 1 ? (((x + 1) & 3) ? 10 : 6) : 6) << 2);
+        }
         return;
     }
     for (; r < TERR_H; r++, col += 16) {
@@ -521,6 +528,11 @@ static void fill_column(short x, u8 *col)
                 else if (a == SEA_H - 1) c = (x & 3) ? 1 : 2;
                 else c = (n == 3) ? 2 : 1;
             } else if (t == T_BRIDGE && d >= -3 && ((x + a) & 3) == 0) c = 8;
+            *col = (u8)(c << 2);
+            continue;
+        }
+        if ((hcut[x] & 0x40) && d < 3 && (t == T_CITY || t == T_BASE)) {   /* Bombenkrater */
+            c = d == 0 ? ((x & 1) ? 8 : 10) : d == 1 ? 10 : 6;
             *col = (u8)(c << 2);
             continue;
         }
@@ -834,7 +846,6 @@ static void sort_spawns(void)
     }
 }
 
-#define COLD __attribute__((optimize("Os")))   /* selten gebraucht: klein statt schnell */
 /* Platz fuer ein U-Boot, nicht direkt neben einem Schiff (sonst verdeckt es das Schiff) */
 static COLD short sub_spot(short x0, short range)
 {
@@ -1081,7 +1092,7 @@ static void reset_terrain(void)
 }
 
 static void hud_invalidate(void);
-static void set_weather(void);
+static COLD void set_weather(void);
 static short car_hits[2], car_sink, car_sink_t, car_smk[2][4], car_ph, car_k, car_ng;
 static COLD void start_level(void)
 {
@@ -1139,7 +1150,7 @@ static void explode_at(short x, short y, short big)
     sfx_explo(big ? 60 : 36);
 }
 
-static void kill_obj(obj_t *o)
+static COLD void kill_obj(obj_t *o)
 {
     static const short pts[] = {0, 100, 150, 300, 200, 250, 300, 150, 100, 100, 250, 2000, 2000, 400, 1000, 200, 150, 50, 50};
     if (o->type <= O_GMISSILE) score += pts[o->type];
@@ -1218,7 +1229,7 @@ static short heli_alt(short wx)
     if (g2 < g) g = g2;
     return (short)(g - 12 - (tmap[wx] == T_CITY ? 56 : 14));
 }
-static void spawn_air(void)
+static COLD void spawn_air(void)
 {
     obj_t *o;
     short y;
@@ -1267,7 +1278,7 @@ static void set_pal(short m)
     }
 }
 static short bolt_state, bolt_t, bolt_c, bolt_wx, bolt_seed;
-static void depot_blast(short bolt);
+static COLD void depot_blast(short bolt);
 
 static void set_sky(short k)
 {
@@ -1281,7 +1292,7 @@ static void sky_flash(u16 c)
 }
 
 /* Wetter je Stufe: klar, bewoelkt, dunkel mit Gewitter, Sturm */
-static void set_weather(void)
+static COLD void set_weather(void)
 {
     static const u8 seq[8] = {0, 1, 2, 3, 1, 2, 0, 3};
     short k = seq[(level - 1) & 7], f = (level - 1) / 8;
@@ -1326,7 +1337,7 @@ static void set_weather(void)
 static void crash(void);
 static void explode_at(short x, short y, short big);
 static short overlap(short ax, short ay, short aw, short ah, short bx, short by, short bw, short bh);
-static void weather_update(void)
+static COLD void weather_update(void)
 {
     if (bolt_state == 0) {
         if (!wx_bolt_min || --bolt_t > 0) return;
@@ -1383,7 +1394,7 @@ static void draw_bolt(u8 *scr)
 
 /* Gelaendestreifen im Ring neu berechnen (z. B. nach Brueckentreffer) */
 /* Bombe trifft Bruecke: Stueck herausbrechen */
-static void destroy_bridge(short bx)
+static COLD void destroy_bridge(short bx)
 {
     short x, i, x0 = bx, x1 = bx;
     while (x0 > 0 && tmap[x0 - 1] == T_BRIDGE) x0--;
@@ -1472,7 +1483,7 @@ static void draw_carrier_sink(u8 *scr)
     spr_ymax = 200;
 }
 
-static void carrier_hit(short bx)
+static COLD void carrier_hit(short bx)
 {
     short c = bx < LEVEL_PX / 2 ? 0 : 1, x0 = c ? goal_x0 : deck_x0, x, i;
     if (car_sink) return;
@@ -1563,7 +1574,7 @@ static void draw_landmark(u8 *scr, obj_t *o)
         if (d >= 4) dspr(scr, spr_hole, x + 74, b - 6);
     }
 }
-static void landmark_hit(obj_t *o, short bx)
+static COLD void landmark_hit(obj_t *o, short bx)
 {
     short b = o->y + o->h, i;
     if (--o->hp > 0) {
@@ -1598,6 +1609,20 @@ static const u16 *civ_spr(short kind, short ph)
     default: return ph ? spr_sailor1 : spr_sailor0;
     }
 }
+/* Fehlwurf: Bombenkrater im Boden (Mulde, dunkel verbrannter Rand) */
+static COLD void make_crater(short bx)
+{
+    short x;
+    for (x = bx - 8; x <= bx + 8; x++) {
+        short t = tmap[x], dx = x < bx ? bx - x : x - bx, dep = (8 - dx) >> 1;
+        if (t == T_SEA || t == T_DECK || t == T_ISLAND || t == T_BRIDGE || t == T_PAD) continue;
+        if (dx <= 7) {
+            if (!(hcut[x] & 0x40) && dep > 0 && hmap[x] > dep + 4) hmap[x] = (u8)(hmap[x] - dep);
+            hcut[x] |= 0x40;
+        }
+    }
+    rg_request(bx - 8, bx + 9);
+}
 /* Passant getroffen: 300 Punkte Abzug */
 static void civ_hit(obj_t *e)
 {
@@ -1630,7 +1655,7 @@ static void whale_maybe(void)
         if ((objs[i].type == O_SHIP || objs[i].type == O_CRUISER) && objs[i].x > wx - 60 && objs[i].x < wx + 80) { whale_timer = 40; return; }
     {
         obj_t *o = new_obj(O_WHALE, wx, 199 - SEA_H + 2);
-        if (o) o->t = 0;
+        if (o) { o->t = 0; smp_play(whale_smp, WHALE_LEN, WHALE_TDDR); }
     }
 }
 
@@ -1695,7 +1720,7 @@ static void tower_hit(obj_t *o)
     score += 50; hud_dirty = 2;
 }
 /* eigene Tankstelle zerbombt: heftige Explosion, linker Teil der Landebahn wird zum Krater */
-static void depot_blast(short bolt)
+static COLD void depot_blast(short bolt)
 {
     short i, x;
     depot_ok = 0;
@@ -1930,7 +1955,10 @@ COLD static void update_objects(void)
                 }
             } else if (ph < 240) o->vy = (short)(3 + (ph - 220) * (deep - 3) / 20);
             else o->vy = deep;
-            if (ph == 60 || ph == 220) sfx_b(7, 24, 0x300);   /* Blubbern */
+            if (ph == 60 || ph == 220) {   /* Blubbern und Sonar-Ping beim Auf- und Abtauchen */
+                sfx_b(7, 24, 0x300);
+                if (sx > -20 && sx < 360) smp_play(sonar_smp, SONAR_LEN, SONAR_TDDR);
+            }
             if (ph == 60 && !sub_seen && sx > 0 && sx < 300) { sub_seen = 1; show_msg("ACHTUNG: U-BOOT TAUCHT AUF!", 70); }
             break;
         }
@@ -2101,17 +2129,18 @@ COLD static void update_objects(void)
                 if (o->type == O_NONE) break;
             }
             if (o->y + 3 >= ground_y(o->x + 2)) {
-                short k, bx = o->x + 2, sea = (tmap[bx] == T_SEA);
+                short k, bx = o->x + 2, sea = (tmap[bx] == T_SEA), hit = 0;
                 o->type = O_NONE;
                 if (tmap[bx] == T_BRIDGE) destroy_bridge(bx);
                 if (tmap[bx] == T_DECK || tmap[bx] == T_ISLAND) carrier_hit(bx);
                 if (!sea) explode_at(bx - 8, ground_y(bx) - 12, 0);
                 for (k = 0; k < MAXOBJ; k++)
                     if (objs[k].type == O_WHALE && bx > objs[k].x - 4 && bx < objs[k].x + objs[k].w + 4) { whale_hit(&objs[k]); sea = 0; }
-                if (depot_ok && bx > depot_x - 6 && bx < depot_x + 41) depot_blast(0);
+                if (depot_ok && bx > depot_x - 6 && bx < depot_x + 41) { depot_blast(0); hit = 1; }
                 for (k = 0; k < MAXOBJ; k++) {   /* eigene geparkte Harrier */
                     obj_t *e = &objs[k];
                     if (e->type == O_PARKED && bx > e->x - 6 && bx < e->x + e->w + 6) {
+                        hit = 1;
                         explode_at(e->x + 8, e->y - 6, 1);
                         e->type = O_NONE;
                         score = score > 1000 ? score - 1000 : 0;
@@ -2124,6 +2153,7 @@ COLD static void update_objects(void)
                     if (!is_ground(e->type)) continue;
                     if (e->type == O_SUB && e->vy > 6) continue;   /* getaucht: unverwundbar */
                     if (bx > e->x - 10 && bx < e->x + e->w + 10 && e->y + e->h > ground_y(bx) - 16) {
+                        hit = 1;
                         if (e->type == O_BUNKER && --e->hp > 0) continue;
                         if (e->type == O_TOWER) { tower_hit(e); continue; }
                         if (e->type == O_PALACE || e->type == O_CASTLE) { landmark_hit(e, bx); continue; }
@@ -2134,13 +2164,14 @@ COLD static void update_objects(void)
                 }
                 for (k = 0; k < MAXOBJ; k++) {   /* gelandete Piloten (zu Fuss oder im Boot) */
                     obj_t *e = &objs[k];
-                    if (e->type == O_CIVIL && bx > e->x - 10 && bx < e->x + e->w + 10) { civ_hit(e); continue; }
+                    if (e->type == O_CIVIL && bx > e->x - 10 && bx < e->x + e->w + 10) { civ_hit(e); hit = 1; continue; }
                     if (e->type == O_CHUTE && e->fx && bx > e->x - 8 && bx < e->x + e->w + 8) {
                         explode_at(e->x + e->w / 2 - 8, e->y - 8, 0);
-                        e->type = O_NONE; score += 100; hud_dirty = 2;
+                        e->type = O_NONE; score += 100; hud_dirty = 2; hit = 1;
                     }
                 }
                 if (sea) water_splash(bx - 8);
+                else if (!hit) make_crater(bx);
             }
             break;
         case O_SPLASH:   /* fy 0: Fontaene, fy 1: Blas des Wals */
@@ -2389,7 +2420,7 @@ static void draw_hud(u8 *scr)
     hud_put(0, 0, "PUNKTE ", 13);
     num_str(buf, score, 6);
     hud_put(0, 7, buf, 9);
-    hud_put(0, 13, " STUFE ", 13);
+    hud_put(0, 13, " LEVEL ", 13);
     num_str(buf, level, 1);
     hud_put(0, 20, buf, 9);
     hud_put(0, 21, " TEMPO ", 13);
@@ -2817,6 +2848,9 @@ static void game(void)
 #ifdef TESTKEYS
             if (keytab[0x24]) { short q; spawn_air(); for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_JET || objs[q].type == O_HELI) objs[q].x -= 200; for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_JET || objs[q].type == O_HELI) kill_obj(&objs[q]); }
             if (keytab[0x23]) { short q; for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_CRUISER) objs[q].hp = 3; }
+            if (keytab[0x1f]) smp_play(sonar_smp, SONAR_LEN, SONAR_TDDR);
+            if (keytab[0x11]) smp_play(whale_smp, WHALE_LEN, WHALE_TDDR);
+            if (keytab[0x2f]) horn_play();
             if (keytab[0x25]) { short q; for (q = 0; q < MAXOBJ; q++) if (objs[q].type == O_SHIP || objs[q].type == O_CRUISER) kill_obj(&objs[q]); }
 #endif
             if (msg_timer > 0) msg_timer--;
