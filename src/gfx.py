@@ -575,6 +575,22 @@ S['hole']=["..a8a.",".aabaa","a8aaba",".abaa.","..a8.."]
 # gelandeter Pilot laeuft davon (2 Phasen)
 S['walk0']=[".dd..",".dd..","eeee.",".ee..",".e.e.","e...e"]
 S['walk1']=[".dd..",".dd..",".eee.",".ee..","..e..",".e.e."]
+# U-Boot (eigene Gestaltung): flacher Rumpf, Turm mit Raketenluke; Sehrohr fuer getaucht
+S['sub']=[
+"..............d.............",
+"..............8.............",
+"...........dddddd...........",
+"...........8888888..........",
+"...........8a8a888..........",
+"....dddddddd8888888ddddd....",
+"..dd888888888888888888888dd.",
+".d888888888888888888888888d.",
+"d8888888888888888888888888aa",
+".8888888888888888888888888a.",
+]
+S['peri']=["dd",".8",".8",".8",".8"]
+# Flak-Geschuetz auf dem eigenen Traeger
+S['cgun']=["...aaaa","..d8...","dddd...","8888...","d88d..."]
 S['ruin0']=[
 "....8...........8.......",
 "..887..8d....7.887..d...",

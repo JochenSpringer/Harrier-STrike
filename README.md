@@ -8,11 +8,11 @@ Gebirge, eine feindliche Stellung und eine Stadt, einen Palast oder eine Burg un
 
 ## Spielen
 
-Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.15`](release/v0.15) (ältere Versionen daneben):
+Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.16`](release/v0.16) (ältere Versionen daneben):
 
 - `HARRIER.PRG`: das Programm. Doppelklick im Desktop genügt, es schaltet selbst auf niedrige Auflösung.
 - `HARRIER.ST`: Disketten-Image (720 KB) mit Programm, `LIESMICH.TXT` und Quelltext im Ordner `QUELLE`.
-- `HARRIER-STRIKE-v0.15.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
+- `HARRIER-STRIKE-v0.16.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
 
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten.
 
@@ -72,3 +72,4 @@ Harrier STrike ist ein eigenständiges Spiel mit eigener Grafik, eigenen Levels 
 | ![Hochhaus beschädigt](docs/screenshots/screenshot-hochhaus-beschaedigt.png) | ![Bestenliste](docs/screenshots/screenshot-bestenliste.png) |
 | ![Wal](docs/screenshots/screenshot-wal.png) | ![Fontäne](docs/screenshots/screenshot-fontaene.png) |
 | ![Palast](docs/screenshots/screenshot-palast.png) | ![Burg](docs/screenshots/screenshot-burg-beschaedigt.png) |
+| ![U-Boot](docs/screenshots/screenshot-uboot.png) | ![Träger-Flak](docs/screenshots/screenshot-traeger-flak.png) |

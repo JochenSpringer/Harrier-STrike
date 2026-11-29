@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.15"
+#define HS_VERSION "0.16"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -64,8 +64,8 @@ extern u16 raster_tab[32];
 enum { T_SEA, T_BEACH, T_GRASS, T_FOREST, T_ROCK, T_SNOW, T_DECK, T_ISLAND,
        T_PAD, T_BASE, T_BRIDGE, T_CITY };
 
-enum { O_NONE, O_TANK, O_FLAK, O_RADAR, O_FUEL, O_BUNKER, O_SHIP, O_LAUNCHER, O_JEEP, O_HOUSE, O_TOWER, O_PALACE, O_CASTLE, O_CRUISER, O_JET, O_HELI, O_AMINE, O_GMISSILE,
-       O_MISSILE, O_SHELL, O_BOMB, O_BULLET, O_EXPLO, O_STAR, O_SMOKE, O_WRECK, O_MAST, O_PARKED, O_DEBRIS, O_CHUTE, O_RUIN, O_DEPOT, O_SPLASH, O_WHALE };
+enum { O_NONE, O_TANK, O_FLAK, O_RADAR, O_FUEL, O_BUNKER, O_SHIP, O_LAUNCHER, O_JEEP, O_HOUSE, O_TOWER, O_PALACE, O_CASTLE, O_SUB, O_CRUISER, O_JET, O_HELI, O_AMINE, O_GMISSILE,
+       O_MISSILE, O_SHELL, O_BOMB, O_BULLET, O_EXPLO, O_STAR, O_SMOKE, O_WRECK, O_MAST, O_PARKED, O_DEBRIS, O_CHUTE, O_RUIN, O_DEPOT, O_SPLASH, O_WHALE, O_CGUN, O_FSHOT };
 
 static const u16 palette[16] = {
     0x257, 0x013, 0x136, 0x764, 0x250, 0x130, 0x420, 0x543,
@@ -799,6 +799,7 @@ static void carrier(short x0)
     add_spawn(O_MAST, x0 + 99);
     add_spawn(O_PARKED, x0 + 118);
     add_spawn(O_PARKED, x0 + 150);
+    add_spawn(O_CGUN, x0 + 16);
 }
 
 static void sort_spawns(void)
@@ -827,6 +828,11 @@ static COLD void gen_level(void)
     place_objects(380, 1280, O_SHIP, 300 - dens * 30);
     add_spawn(O_CRUISER, 760);            /* feindlicher Zerstoerer */
     if (level >= 3) add_spawn(O_CRUISER, 1120);
+    if (level >= 3) {   /* U-Boote: tauchen auf, feuern Boden-Luft-Raketen, tauchen wieder ab */
+        add_spawn(O_SUB, (short)(620 + rndr(200)));
+        if (level >= 5) add_spawn(O_SUB, (short)(900 + rndr(120)));
+        add_spawn(O_SUB, (short)(4680 + rndr(200)));
+    }
     /* Kueste */
     hcur = 3;
     gen_land(1280, 1360, T_BEACH, 10, 16, 30);
@@ -958,6 +964,9 @@ static const u16 *spr_of(short type)
     case O_DEPOT: return spr_depot;
     case O_SPLASH: return spr_splash0;
     case O_WHALE: return spr_whale;
+    case O_SUB: return spr_sub;
+    case O_CGUN: return spr_cgun;
+    case O_FSHOT: return spr_shell;
     case O_DEBRIS: return spr_debris;
     case O_CHUTE: return spr_pilot;
     case O_AMINE: return spr_amine0;
@@ -1077,7 +1086,7 @@ static void explode_at(short x, short y, short big)
 
 static void kill_obj(obj_t *o)
 {
-    static const short pts[] = {0, 100, 150, 300, 200, 250, 300, 150, 100, 100, 250, 2000, 2000, 1000, 200, 150, 50, 50};
+    static const short pts[] = {0, 100, 150, 300, 200, 250, 300, 150, 100, 100, 250, 2000, 2000, 400, 1000, 200, 150, 50, 50};
     if (o->type <= O_GMISSILE) score += pts[o->type];
     explode_at(o->x + o->w / 2 - 8, o->y + o->h / 2 - 8, o->type == O_FUEL || o->type == O_SHIP || o->type == O_AMINE || o->type == O_CRUISER);
     if ((o->type == O_JET || o->type == O_HELI) && rndr(CHUTE_ODDS) == 0) {
@@ -1541,6 +1550,37 @@ static void whale_maybe(void)
     }
 }
 
+/* eigener Traeger: Flak schiesst Lenkraketen ab, die in seine Naehe kommen */
+static short cflak_cool;
+static void carrier_flak(void)
+{
+    short c, i;
+    if (cflak_cool > 0) { cflak_cool--; return; }
+    for (c = 0; c < 2; c++) {
+        short x0 = c ? goal_x0 : deck_x0, gx = x0 + 19, gy;
+        if (car_sink == c + 1 || gx - camx < -40 || gx - camx > 360) continue;
+        gy = ground_y(gx) - 5;
+        for (i = 0; i < MAXOBJ; i++) {
+            obj_t *m = &objs[i];
+            if (m->type == O_GMISSILE && m->x > x0 - 70 && m->x < x0 + 270 && m->x - camx > 0 && m->x - camx < 316) {
+                /* auf den Punkt zielen, an dem die Rakete in ein paar Bildern sein wird */
+                short tx = m->x + 4 + (m->vx >> 2), ty = m->y + 1 + (m->vy >> 2);
+                short dx = tx - gx, dy = ty - gy;
+                short adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
+                short dist = (adx > ady ? adx + ady / 2 : ady + adx / 2) + 1;
+                obj_t *f = new_obj(O_FSHOT, gx, gy);
+                if (f) {
+                    f->vx = (short)((s32)dx * 112 / dist); f->vy = (short)((s32)dy * 112 / dist);
+                    f->t = (short)(dist / 6 + 10);
+                    sfx_b(1, 6, 0x30);
+                }
+                cflak_cool = 6;
+                return;
+            }
+        }
+    }
+}
+
 /* Hochhaus: zwei Treffer beschaedigen sichtbar, der dritte sprengt es */
 static void tower_hit(obj_t *o)
 {
@@ -1599,6 +1639,7 @@ static void update_objects(void)
             o->y = (short)(gy - o->h + 1);
             if (o->type == O_SHIP) { o->y += 3; o->vx = -1; o->hp = 3; }
             if (o->type == O_CRUISER) { o->y += 5; o->hp = 6; }
+            if (o->type == O_SUB) { o->hp = 2; o->t = rndr(60); o->vy = o->h + 2; }
             if (o->type == O_TANK || o->type == O_JEEP) { o->vx = (rnd() & 1) ? 1 : -1; o->fx = 40 + rndr(120); o->fy = 0; }
             if (o->type == O_TANK) o->hp = 2;
             if (o->type == O_BUNKER) o->hp = 2;
@@ -1755,6 +1796,40 @@ static void update_objects(void)
         case O_SMOKE:
             if (--o->t <= 0) o->type = O_NONE;
             break;
+        case O_SUB: {   /* Zyklus 320 Bilder: getaucht, auftauchen, oben (2 Raketen), abtauchen */
+            short ph = (short)(o->t % 320), deep = o->h + 2;
+            o->t++;
+            if ((frame & 7) == 0) o->x--;
+            if (ph < 60) o->vy = deep;
+            else if (ph < 80) o->vy = (short)(deep - (ph - 60) * (deep - 3) / 20);
+            else if (ph < 220) {
+                o->vy = 3;
+                if ((ph == 100 || ph == 160) && sx > 20 && sx < 310 && pstate == P_FLY) {
+                    obj_t *m = new_obj(O_GMISSILE, o->x + 13, o->y + 3 - 4);
+                    if (m) { m->vx = -6; m->vy = -44; m->t = 170; sfx_b(6, 30, 0x300); }
+                }
+            } else if (ph < 240) o->vy = (short)(3 + (ph - 220) * (deep - 3) / 20);
+            else o->vy = deep;
+            if (ph == 60 || ph == 220) sfx_b(7, 24, 0x300);   /* Blubbern */
+            break;
+        }
+        case O_FSHOT: {   /* Traeger-Flak: Geschoss gegen Lenkraketen */
+            short k;
+            o->fx += o->vx; o->fy += o->vy;
+            o->x += o->fx >> 4; o->fx &= 15;
+            o->y += o->fy >> 4; o->fy &= 15;
+            if (--o->t <= 0) { o->type = O_NONE; break; }
+            for (k = 0; k < MAXOBJ; k++) {
+                obj_t *e = &objs[k];
+                if (e->type == O_GMISSILE && overlap(o->x - 2, o->y - 2, 7, 7, e->x, e->y, e->w, e->h)) {
+                    explode_at(e->x - 4, e->y - 7, 0);
+                    e->type = O_NONE; o->type = O_NONE;
+                    show_msg("TR\x8eGER-FLAK: RAKETE ABGESCHOSSEN", 60);
+                    break;
+                }
+            }
+            break;
+        }
         case O_PALACE:
         case O_CASTLE:  /* beschaedigt: Rauch steigt auf, mehr je Treffer */
             if (o->hp < 5 && ((frame + i) & 3) == 0 && rndr(5) < 5 - o->hp && sx > -8 && sx < 320) {
@@ -1829,6 +1904,7 @@ static void update_objects(void)
                     obj_t *e = &objs[k];
                     if ((!is_enemy(e->type) && e->type != O_CHUTE && e->type != O_WHALE) || e->type == O_BUNKER) continue;
                     if (e->type == O_CHUTE && e->fx) continue;   /* gelandete Piloten nicht */
+                    if (e->type == O_SUB && e->vy > 6) continue;  /* getaucht: unverwundbar */
                     if (overlap(o->x, o->y, 6, 2, e->x, e->y, e->w, e->h)) {
                         o->type = O_NONE;
                         if (e->type == O_WHALE) { whale_hit(e); break; }
@@ -1883,6 +1959,7 @@ static void update_objects(void)
                 for (k = 0; k < MAXOBJ; k++) {
                     obj_t *e = &objs[k];
                     if (!is_ground(e->type)) continue;
+                    if (e->type == O_SUB && e->vy > 6) continue;   /* getaucht: unverwundbar */
                     if (bx > e->x - 10 && bx < e->x + e->w + 10 && e->y + e->h > ground_y(bx) - 16) {
                         if (e->type == O_BUNKER && --e->hp > 0) continue;
                         if (e->type == O_TOWER) { tower_hit(e); continue; }
@@ -1953,6 +2030,10 @@ static void update_objects(void)
         }
     }
     whale_maybe();
+    carrier_flak();
+#ifdef TESTFLAK
+    if ((frame % 90) == 0 && pstate == P_FLY) { obj_t *m = new_obj(O_GMISSILE, camx + 4, py + 30); if (m) { m->vx = 30; m->vy = 0; m->t = 170; } }
+#endif
     /* Luftgegner */
     if (pstate == P_FLY && camx > 200 && camx < LEVEL_PX - 700) {
         if (--air_timer <= 0) {
@@ -2196,6 +2277,12 @@ static void draw_frame(u8 *scr)
     for (i = 0; i < MAXOBJ; i++) {
         obj_t *o = &objs[i];
         if (o->type == O_PALACE || o->type == O_CASTLE) draw_landmark(scr, o);
+        else if (o->type == O_SUB) {
+            spr_ymax = 199 - SEA_H + 1;
+            draw_spr(scr, o->spr, o->x - camx, o->y + o->vy);
+            spr_ymax = 200;
+            if (o->vy > 8) draw_spr(scr, spr_peri, o->x - camx + 14, 199 - SEA_H - 4);
+        }
         else if (is_ground(o->type)) draw_spr(scr, o->spr, o->x - camx, o->y);
     }
     draw_carrier_sink(scr);
