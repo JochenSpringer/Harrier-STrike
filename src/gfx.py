@@ -392,20 +392,40 @@ for y in range(13):
     sign = "bbbbbb" if y in (0,2) else ("b9999b" if y==1 else ("..8..." if y<5 else "......"))
     row = t + "..." + t + pump + hh
     dep.append(row)
-# eigenes Schild im 80er-Stil (Nebelsoft "NS", gruen auf gelb), auf einem Mast ueber dem Haeuschen
-N=["1001","1101","1011","1001","1001"]; SS=["111","100","111","001","111"]
-sign=["444444444444","4cccccccccc4"]
+# eigene Tankstelle (Nebelsoft): Tank, Vordach mit zwei Zapfsaeulen, Kassenhaeuschen,
+# rundes rot-weisses Schild mit kraeftigem kursivem "NS" auf einem Mast
+W,H=36,26
+g=[['.']*W for _ in range(H)]
+def put(x0,y0,rows_):
+    for y,r in enumerate(rows_):
+        for x,ch in enumerate(r):
+            if ch!='.': g[y0+y][x0+x]=ch
+put(0,H-11,tank)
+# Vordach
+for x in range(8,21): g[11][x]='b'; g[12][x]='9' if (x//3)%2 else 'b'; g[13][x]='d'
+for y in range(14,H): g[y][9]='8'; g[y][19]='8'
+# Zapfsaeulen
+pump=[".99.","b99b","bbbb","bb9b","bbbb","bbbb","8888"]
+put(10,H-7,pump); put(15,H-7,pump)
+# Haeuschen
+hut2=["ddddddddddddd","3777777777773","37aa77cc77aa3","37aa77cc77aa3","3777777777773","377777aa77773","377777aa77773","377777aa77773"]
+put(22,H-8,hut2)
+# rundes Schild 15x15, schmaler roter Ring, kraeftiges kursives NS
+circ=[['.']*15 for _ in range(15)]
+for y in range(15):
+    for x in range(15):
+        d=((x-7)**2+(y-7)**2)**0.5
+        if d<=7.3: circ[y][x]='9' if d>=6.4 else 'b'
+N=["b..b","bb.b","b.bb","b..b","b..b"]; SS=[".bbb","b...",".bb.","...b","bbb."]
 for y in range(5):
-    inner="c"+N[y].replace('1','4').replace('0','c')+"c"+SS[y].replace('1','4').replace('0','c')
-    sign.append("4"+inner+"c4")
-sign+=["4cccccccccc4","444444444444"]
-dep=[r.ljust(35,".") for r in dep]
-for y in range(4):   # alten Schildmast/Schild entfernen
-    dep[y]=dep[y][:24]+"..........."
-top=[]
-for r in sign: top.append("."*24+r)
-for y in range(3): top.append("."*29+"8"+"."*6)
-dep=[r.ljust(36,".") for r in top]+[r.ljust(36,".") for r in dep[2:]]
+    off=(2,2,1,1,0)[y]
+    for x in range(4):
+        if N[y][x]=='b': circ[5+y][2+x+off]='9'
+    for x in range(4):
+        if SS[y][x]=='b': circ[5+y][7+x+off]='9'
+put(21,0,circ)
+for y in range(15,H-8): g[y][28]='8'
+dep=[''.join(r) for r in g]
 S['depot']=dep
 
 # Wasserfontaene (Bombe ins Meer), 4 Phasen, Unterkante = Wasserlinie
@@ -605,6 +625,68 @@ def beam(w,h):
     return g
 S['beam']=rows(beam(32,52))
 S['spot']=["........cccccccccccccccccccc........",".cccccccccccccccccccccccccccccccccc.","...c.c.cccccccccccccccccccccccc.c.c."]
+# ---- Hafen (eigene Gestaltung): Kneipe mit roter Leuchtreklame, Lagerhaus, Kran, Passanten ----
+def grid(w,h,c='.'): return [[c]*w for _ in range(h)]
+def pub(on):
+    w,h=24,26; g=grid(w,h,'7')
+    for x in range(w): g[0][x]='8'; g[1][x]='6'; g[2][x]='6'; g[h-1][x]='8'
+    for y in range(3,h-1):
+        for x in range(w):
+            if (x*7+y*3)%11==0: g[y][x]='6'
+    B=["bb.","b.b","bb.","b.b","bb."]; A=[".b.","b.b","bbb","b.b","b.b"]; R=["bb.","b.b","bb.","b.b","b.b"]
+    for y in range(4,11):
+        for x in range(3,21): g[y][x]='a'
+    neon='b' if on else '8'
+    for k,L in enumerate((B,A,R)):
+        for y in range(5):
+            for x in range(3):
+                if L[y][x]=='b': g[5+y][6+k*5+x]=neon
+    for lx in (1,21):   # rote Laternen
+        g[12][lx]='8'; g[13][lx]='b' if on else '6'; g[13][lx+1]='b' if on else '6'; g[14][lx]='b'; g[14][lx+1]='b'
+    for wx in (3,16):
+        for y in range(15,20):
+            for x in range(wx,wx+5): g[y][x]='b' if x==wx or x==wx+4 else 'c'
+    for y in range(17,h-1):
+        for x in range(10,14): g[y][x]='a'
+    g[16][11]='b'; g[16][12]='b'
+    return rows(g)
+S['pub0']=pub(1)
+S['pub1']=pub(0)
+def warehouse():
+    w,h=32,20; g=grid(w,h,'d')
+    for x in range(w): g[0][x]='8'; g[1][x]='8' if x%2 else 'd'; g[h-1][x]='8'
+    for y in range(2,h-1):
+        for x in range(0,w,3): g[y][x]='8'
+    for y in range(7,h-1):
+        for x in range(10,22): g[y][x]='f' if y%3 else '8'
+    for x in range(4,28): g[4][x]='2'
+    return rows(g)
+S['warehouse']=warehouse()
+def crane():
+    w,h=32,44; g=grid(w,h)
+    for x in range(1,32): g[4][x]='c'; g[6][x]='c'
+    for x in range(1,32,2): g[5][x]='c'
+    for y in range(7,10):
+        for x in range(0,3): g[y][x]='d'
+    for y in range(0,4): g[y][5]='c'; g[y][6]='c'
+    for y in range(7,12):
+        for x in range(4,10): g[y][x]='c'
+    g[8][6]='2'; g[8][7]='2'; g[9][6]='2'; g[9][7]='2'
+    for y in range(12,42):
+        g[y][4]='c'; g[y][9]='c'
+        k=(y-12)%8
+        if k<4: g[y][5+k]='c'
+        else: g[y][8-(k-4)]='c'
+    for y in range(7,21): g[y][28]='8'
+    g[21][27]='a'; g[21][28]='a'; g[22][28]='a'; g[22][29]='a'
+    for x in range(1,13): g[42][x]='d'; g[43][x]='8'
+    return rows(g)
+S['crane']=crane()
+S['civa0']=[".aa..",".33..","2222.",".22..",".22..",".a.a.","a...a"]
+S['civa1']=[".aa..",".33..",".222.",".22..",".22..","..a..",".a.a."]
+S['civb0']=[".66..",".33..","bbbb.",".bb..",".ff..",".f.f.","f...f"]
+S['civb1']=[".66..",".33..",".bbb.",".bb..",".ff..","..f..",".f.f."]
+
 # Pilot im Rettungs-Schlauchboot (eigene Gestaltung), 2 Paddelphasen
 S['raft0']=["....dd......","....dd..8...","...eeee8....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]
 S['raft1']=["....dd......","..8.dd......","...8eee.....",".cccccccccc.","cbcccccccbcc",".cccccccccc."]
@@ -659,7 +741,7 @@ S['moon']=[
 S['twinkle']=["9"]
 
 # Sinkende Schiffe: Bug (links) taucht zuerst ab
-NSINK=8   # Speicher: 8 Phasen, je 16 Bilder
+NSINK=6   # Speicher: 6 Phasen, je 18 Bilder
 def sink_frames(name, wl, P):
     src=S.get(name+'_d',S[name]); h=len(src); w=max(len(r) for r in src)
     src=[r.ljust(w,'.') for r in src]

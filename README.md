@@ -2,17 +2,17 @@
 
 Ein eigenes, horizontal scrollendes Flugspiel für den **Atari ST** (ST-Low 320×200, 16 Farben, 512 KB, TOS 1.04 oder EmuTOS).
 Du startest mit einem Harrier-Senkrechtstarter vom eigenen Flugzeugträger. Dann fliegst du über Meer, Küste, Wälder,
-Gebirge, eine feindliche Stellung und eine Stadt, ein Schloss oder eine Burg und landest am Ende auf dem zweiten Träger.
+Gebirge, eine feindliche Stellung und eine Stadt, einen Hafen, ein Schloss oder eine Burg und landest am Ende auf dem zweiten Träger.
 
 ![Titelbild](docs/screenshots/screenshot-titel.png)
 
 ## Spielen
 
-Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.18`](release/v0.18) (ältere Versionen daneben):
+Die fertigen Dateien der aktuellen Version liegen im Ordner [`release/v0.19`](release/v0.19) (ältere Versionen daneben):
 
 - `HARRIER.PRG`: das Programm. Doppelklick im Desktop genügt, es schaltet selbst auf niedrige Auflösung.
 - `HARRIER.ST`: Disketten-Image (720 KB) mit Programm, `LIESMICH.TXT` und Quelltext im Ordner `QUELLE`.
-- `HARRIER-STRIKE-v0.18.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
+- `HARRIER-STRIKE-v0.19.zip`: alles zusammen mit Anleitung, Bildern und Tonaufnahmen.
 
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten.
 
@@ -75,3 +75,4 @@ Harrier STrike ist ein eigenständiges Spiel mit eigener Grafik, eigenen Levels 
 | ![U-Boot](docs/screenshots/screenshot-uboot.png) | ![Träger-Flak](docs/screenshots/screenshot-traeger-flak.png) |
 | ![Schlauchboot](docs/screenshots/screenshot-schlauchboot.png) | ![Pilot auf der Brücke](docs/screenshots/screenshot-pilot-bruecke.png) |
 | ![Landescheinwerfer](docs/screenshots/screenshot-scheinwerfer.png) | ![Blitz trifft Tankstelle](docs/screenshots/screenshot-blitz-tankstelle.png) |
+| ![Hafen](docs/screenshots/screenshot-hafen.png) | ![Tankstelle](docs/screenshots/screenshot-tankstelle.png) |

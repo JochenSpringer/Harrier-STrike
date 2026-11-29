@@ -1,4 +1,4 @@
-# Harrier STrike – Version 0.18
+# Harrier STrike – Version 0.19
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
@@ -8,7 +8,7 @@ Wälder, Gebirge und eine feindliche Stellung und landest am Ende auf dem zweite
 - `HARRIER.PRG` – das Programm (94 KB, braucht ca. 405 KB freien Speicher, läuft in Hatari mit 512 KB)
 - `HARRIER.ST` – Disketten-Image 720 KB (doppelseitig) mit `HARRIER.PRG`, `LIESMICH.TXT` und dem Quelltext im Ordner `QUELLE` (Atari-Zeilenenden CR/LF)
 - `quelltext/` – kompletter Quelltext: `main.c` (Spiel), `sys.s` (68000-Assembler: Start, Interrupts, Grafik, Tonzugriff), `gfx.py`/`gfx.h` (Grafiken), `music.py`/`music.h` (Titelmusik), `horn.py`/`horn.h` (Nebelhorn-Sample), `link.ld`, `mkprg.py` (PRG-Erzeugung), `build.sh`
-- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`, `screenshot-scheinwerfer.png`, `screenshot-blitz-tankstelle.png`
+- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`, `screenshot-scheinwerfer.png`, `screenshot-blitz-tankstelle.png`, `screenshot-hafen.png`, `screenshot-hafen-zivilist.png`
 - `titelmusik.mp3` – Aufnahme der Titelmusik aus dem Emulator
 - `fluggeraeusch.mp3`, `nebelhorn-im-spiel.mp3` – Aufnahmen des neuen Triebwerksgeräuschs und des Nebelhorns aus dem Emulator
 
@@ -33,6 +33,13 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 0.19
+- **Hubschrauber fliegen bodennah:** Sie folgen dem Gelände knapp über dem Boden (über einer Stadt etwas höher, über den Dächern). Jets bleiben dagegen weiter oben am Himmel.
+- **Raketen abschießen:** Bomben und Kanone treffen jetzt auch feindliche Raketen, die geraden der Jets und Hubschrauber ebenso wie die Lenkraketen.
+- **Neue Tankstelle:** rundes rot-weißes Schild mit kräftigem kursivem „NS“ (Nebelsoft) auf einem Mast, dazu ein rot-weißes Vordach mit zwei Zapfsäulen, Tank und Kassenhäuschen.
+- **Hafen in Level 3, 7, 11 …:** Statt der Stadt liegt dort ein Hafen mit Kneipenviertel. Die Kneipen haben rote, flackernde Leuchtreklame („BAR“) und rote Laternen. Dazu kommen Lagerhäuser und zwei Hafenkräne an der Kaimauer. Auf der Straße schlendern Passanten. Wer einen Passanten trifft, verliert 300 Punkte („ZIVILIST GETROFFEN! -300“).
+- Sinkende Schiffe haben jetzt 6 statt 8 Phasen, damit das Programm in 512 KB passt.
 
 ## Neu in 0.18
 - **Eigentor:** Feindliche Lenkraketen zerstören auch feindliche Jets und Hubschrauber, wenn sie sie treffen („EIGENTOR! RAKETE TRIFFT FEIND“). Wer eine verfolgende Rakete geschickt an einem Gegner vorbeilockt, bekommt dessen Punkte.
@@ -66,7 +73,7 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - **Kürzere Pause nach „Mission erfüllt“** (knapp 3 statt 8 Sekunden), danach wird kurz „LEVEL x“ eingeblendet.
 - **Tempo stufenlos und doppelt so hoch (in 0.13 wieder zurückgenommen):** Rechts halten beschleunigt gleichmäßig bis 8 Pixel je Bild (vorher 4), links halten bremst. Die Anzeige oben zeigt „>1“ bis „>8“, „--“ für Schweben und „<“ für rückwärts. Landen geht bis Tempo „>2“. Bei Vollgas braucht der ST etwas mehr Zeit je Bild, die Landschaft zieht deshalb gut 1,8-mal so schnell vorbei wie bisher, nicht ganz doppelt.
 - **Wal und Hubschrauber** erst ab Level 2.
-- **Stadt nur in ungeraden Levels.** In Level 2, 6, 10 … steht dort ein **Märchenschloss** (helle Mauern, steile dunkle Dächer, spitze Türme; bis 0.17 ein Palast), in Level 4, 8 … eine **Burg** (Rundtürme mit roten Dächern, Bergfried, Tor).
+- **Stadt in Level 1, 5, 9 …, ab 0.19 ein Hafen in Level 3, 7, 11 ….** In Level 2, 6, 10 … steht dort ein **Märchenschloss** (helle Mauern, steile dunkle Dächer, spitze Türme; bis 0.17 ein Palast), in Level 4, 8 … eine **Burg** (Rundtürme mit roten Dächern, Bergfried, Tor).
   - Beide brauchen **5 Bombentreffer**. Treffer 1 bis 4 brechen nacheinander Teile ab (Minarett, Kuppel, Flügel bzw. Mauer, Türme, Bergfried), es brennt und raucht. Der 5. Treffer bringt das Gebäude ganz zum Einsturz. Die Kanone hinterlässt nur Funken.
   - Je Treffer 200 Punkte, für den Einsturz 2000.
 - **Fallschirme:** Fliegt der Harrier durch einen Schirm, fällt er in sich zusammen und verschwindet (ohne Absturz). Landet ein Fallschirmspringer auf festem Boden, legt er den Schirm ab und läuft langsam nach links aus dem Bild. Auf ihn wird nicht geschossen. Im Wasser verschwindet er.

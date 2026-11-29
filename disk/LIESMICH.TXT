@@ -1,4 +1,4 @@
-HARRIER STRIKE 0.18
+HARRIER STRIKE 0.19
 
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
@@ -45,3 +45,6 @@ Bruecke, im Wasser paddeln sie im Schlauchboot davon.
 Neu in 0.18: Feindraketen treffen auch Feinde, Bomben treffen gelandete
 Piloten, Maerchenschloss statt Palast, Blitz kann die Tankstelle sprengen,
 Landescheinwerfer bei Nacht und Nebel.
+Neu in 0.19: Hubschrauber bodennah, Jets oben, Bomben und Kanone treffen
+feindliche Raketen, neue Tankstelle mit rundem NS-Schild, Hafen mit
+Kneipenviertel in Level 3, 7, ... (Passanten nicht treffen: -300).

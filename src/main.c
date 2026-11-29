@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.18"
+#define HS_VERSION "0.19"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
@@ -65,7 +65,7 @@ enum { T_SEA, T_BEACH, T_GRASS, T_FOREST, T_ROCK, T_SNOW, T_DECK, T_ISLAND,
        T_PAD, T_BASE, T_BRIDGE, T_CITY };
 
 enum { O_NONE, O_TANK, O_FLAK, O_RADAR, O_FUEL, O_BUNKER, O_SHIP, O_LAUNCHER, O_JEEP, O_HOUSE, O_TOWER, O_PALACE, O_CASTLE, O_SUB, O_CRUISER, O_JET, O_HELI, O_AMINE, O_GMISSILE,
-       O_MISSILE, O_SHELL, O_BOMB, O_BULLET, O_EXPLO, O_STAR, O_SMOKE, O_WRECK, O_MAST, O_PARKED, O_DEBRIS, O_CHUTE, O_RUIN, O_DEPOT, O_SPLASH, O_WHALE, O_CGUN, O_FSHOT };
+       O_MISSILE, O_SHELL, O_BOMB, O_BULLET, O_EXPLO, O_STAR, O_SMOKE, O_WRECK, O_MAST, O_PARKED, O_DEBRIS, O_CHUTE, O_RUIN, O_DEPOT, O_SPLASH, O_WHALE, O_CGUN, O_FSHOT, O_CIVIL };
 
 static const u16 palette[16] = {
     0x257, 0x013, 0x136, 0x764, 0x250, 0x130, 0x420, 0x543,
@@ -734,7 +734,7 @@ typedef struct { s16 type, x; } spawn_t;
 #define MAXSPAWN 240
 static spawn_t spawns[MAXSPAWN];
 static short nspawn, next_spawn;
-static short level;
+static short level, harbour;
 static short hcur;
 static short pad_x0, pad_x1, goal_x0, goal_x1, deck_x0, deck_x1;
 static short depot_x, depot_ok;   /* eigene Tankstelle links der Landebahn */
@@ -891,7 +891,16 @@ static COLD void gen_level(void)
     gen_land(4140, 4240, T_ROCK, 26, 40, 30);
     gen_land(4240, 4296, T_GRASS, 12, 12, 28);
     hcur = 12;
-    if (level & 1) {   /* ungerade Level: Stadt mit Haeusern und Hochhaeusern */
+    harbour = (level & 3) == 3;
+    if (harbour) {     /* Level 3, 7, ...: Hafen mit Kneipenviertel, Lagerhaeusern, Kraenen und Passanten */
+        set_range(4296, 4620, T_CITY, 12);
+        for (x = 4300; x < 4520; x += 38 + rndr(8)) add_spawn(O_HOUSE, x);
+        add_spawn(O_HOUSE, 4554);
+        add_spawn(O_HOUSE, 4592);
+        for (x = 0; x < 5 + dens; x++) add_spawn(O_CIVIL, 4304 + rndr(240));
+        place_objects(4310, 4600, O_JEEP, 140 - dens * 10);
+        place_objects(4330, 4600, O_FLAK, 170 - dens * 15);
+    } else if (level & 1) {   /* ungerade Level: Stadt mit Haeusern und Hochhaeusern */
         set_range(4296, 4524, T_CITY, 12);
         for (x = 4300; x < 4500; ) {
             short k = rndr(5);
@@ -911,9 +920,11 @@ static COLD void gen_level(void)
         place_objects(4320, 4520, O_TANK, 220 - dens * 20);
     }
     add_spawn(O_LAUNCHER, 4250);
-    gen_land(4524, 4540, T_GRASS, 10, 12, 16);
-    /* Kueste und Meer, Ziel: eigener Traeger */
-    gen_land(4540, 4620, T_BEACH, 6, 10, 40);
+    if (!harbour) {
+        gen_land(4524, 4540, T_GRASS, 10, 12, 16);
+        /* Kueste und Meer, Ziel: eigener Traeger */
+        gen_land(4540, 4620, T_BEACH, 6, 10, 40);
+    }
     for (x = 4620; x < LEVEL_PX + 32; x++) { hmap[x] = 3; tmap[x] = T_SEA; }
     place_objects(4640, 5040, O_SHIP, 220 - dens * 30);
     goal_x0 = LEVEL_PX - 224; goal_x1 = goal_x0 + 200;
@@ -967,6 +978,7 @@ static const u16 *spr_of(short type)
     case O_SUB: return spr_sub;
     case O_CGUN: return spr_cgun;
     case O_FSHOT: return spr_shell;
+    case O_CIVIL: return spr_civa0;
     case O_DEBRIS: return spr_debris;
     case O_CHUTE: return spr_pilot;
     case O_AMINE: return spr_amine0;
@@ -1155,18 +1167,26 @@ static void fire_at_player(obj_t *o, short sp)
     s->t = 70;
 }
 
+/* Hubschrauber fliegen bodennah (ueber der Stadt hoeher), Jets bleiben oben */
+#define JET_YMAX 84
+static short heli_alt(short wx)
+{
+    short g = ground_y(wx), g2 = ground_y(wx - 24);
+    if (g2 < g) g = g2;
+    return (short)(g - 12 - (tmap[wx] == T_CITY ? 56 : 14));
+}
 static void spawn_air(void)
 {
     obj_t *o;
     short y;
     if (rndr(3) == 0 && level >= 2 && tmap[camx + 320] != T_SEA) {
-        y = 30 + rndr(60);
+        y = heli_alt(camx + 340);
         o = new_obj(O_HELI, camx + 330, y);
         if (o) { o->vx = -1; o->hp = 2; o->t = rndr(64); }
     } else {
         y = py - 20 + rndr(40);
         if (y < 24) y = 24;
-        if (y > 120) y = 120;
+        if (y > JET_YMAX) y = JET_YMAX;
         o = new_obj(O_JET, camx + 330, y);
         if (o) { o->vx = (short)(-3 - (level > 3 ? 2 : level / 2)); o->t = 20 + rndr(40); }
     }
@@ -1527,6 +1547,15 @@ static void water_splash(short x)
     if (sp) { sp->fy = 0; sp->t = 0; }
     sfx_splash();
 }
+/* Passant getroffen: 300 Punkte Abzug */
+static void civ_hit(obj_t *e)
+{
+    obj_t *st = new_obj(O_STAR, e->x, e->y + 2);
+    if (st) st->t = 8;
+    e->type = O_NONE;
+    score = score > 300 ? score - 300 : 0; hud_dirty = 2;
+    show_msg("ZIVILIST GETROFFEN! -300", 100);
+}
 /* Wal getroffen: taucht ab, 300 Punkte Abzug */
 static void whale_hit(obj_t *w)
 {
@@ -1650,6 +1679,10 @@ COLD static void update_objects(void)
             if (o->type == O_CASTLE) { o->w = 112; o->h = 44; }
             if (o->type == O_HOUSE || o->type == O_TOWER) {   /* Variante nach Lage */
                 if ((sp->x >> 3) & 1) o->spr = o->type == O_HOUSE ? spr_house1 : spr_tower1;
+                if (o->type == O_HOUSE && harbour && sp->x > 4290) {   /* Hafen: Kneipe, Lagerhaus, Kran */
+                    o->fx = sp->x >= 4550 ? 3 : ((sp->x >> 4) % 3 == 0) ? 2 : 1;
+                    o->spr = o->fx == 3 ? spr_crane : o->fx == 2 ? spr_warehouse : spr_pub0;
+                }
                 o->w = (short)o->spr[2]; o->h = (short)o->spr[1];
             }
             gy = ground_y(sp->x + o->w / 2);
@@ -1663,7 +1696,8 @@ COLD static void update_objects(void)
             if (o->type == O_TANK || o->type == O_JEEP) { o->vx = (rnd() & 1) ? 1 : -1; o->fx = 40 + rndr(120); o->fy = 0; }
             if (o->type == O_TANK) o->hp = 2;
             if (o->type == O_BUNKER) o->hp = 2;
-            if (o->type == O_HOUSE) o->hp = 3;
+            if (o->type == O_HOUSE) o->hp = o->fx == 3 ? 2 : 3;
+            if (o->type == O_CIVIL) { o->fy = rndr(2); o->vx = (rnd() & 1) ? 1 : -1; }
             if (o->type == O_TOWER) o->hp = 3;
             if (o->type == O_PALACE || o->type == O_CASTLE) o->hp = 5;
             if (o->type == O_DEPOT && !depot_ok) o->type = O_NONE;
@@ -1762,13 +1796,16 @@ COLD static void update_objects(void)
             }
             /* leicht zur Spielerhoehe steuern */
             if ((frame & 3) == 0 && sx > px + 60) {
-                if (o->y + 4 < py + 6) o->y++; else if (o->y + 4 > py + 6) o->y--;
+                if (o->y + 4 < py + 6 && o->y < JET_YMAX) o->y++; else if (o->y + 4 > py + 6) o->y--;
             }
             break;
         case O_HELI:
             o->x += (frame & 1) ? o->vx : 0;
             o->t++;
-            o->y += ((o->t >> 4) & 1) ? 1 : -1;
+            {   /* dem Gelaende folgen, leicht schaukeln */
+                short ty = heli_alt(o->x + 10) + (((o->t >> 4) & 1) ? 2 : 0);
+                if (o->y < ty) o->y++; else if (o->y > ty) o->y--;
+            }
             if ((o->t & 63) == 0 && sx > px + 30 && pstate == P_FLY) {
                 obj_t *m = new_obj(O_MISSILE, o->x - 4, o->y + 4);
                 if (m) m->vx = -5;
@@ -1894,6 +1931,20 @@ COLD static void update_objects(void)
             if (frame & 1) o->x += o->vx;
             if (o->y >= 199 - SEA_H || (o->vy > 0 && o->y >= ground_y(o->x + 2))) o->type = O_NONE;
             break;
+        case O_HOUSE:   /* Kneipe: rote Leuchtreklame flackert */
+            if (o->fx == 1 && ((frame + i) & 3) == 0) o->spr = rndr(4) == 0 ? spr_pub1 : spr_pub0;
+            break;
+        case O_CIVIL: { /* Passant schlendert auf der Strasse hin und her */
+            o->t++;
+            if ((o->t & 3) == 0) {
+                short nx = o->x + o->vx;
+                if (tmap[nx + 2] != T_CITY || tmap[nx + 4] != T_CITY || rndr(120) == 0) o->vx = -o->vx;
+                else o->x = nx;
+            }
+            o->y = (short)(ground_y(o->x + 2) - o->h + 1);
+            o->spr = (o->t & 8) ? (o->fy ? spr_civb1 : spr_civa1) : (o->fy ? spr_civb0 : spr_civa0);
+            break;
+        }
         case O_CHUTE:
             if (o->fx == 2) {   /* im Wasser: Schlauchboot paddelt langsam nach links */
                 short t = tmap[o->x + 6];
@@ -1930,7 +1981,7 @@ COLD static void update_objects(void)
             }
             break;
         case O_WRECK: {
-            short k = (short)(++o->t / 14);
+            short k = (short)(++o->t / 18);
             if (k >= SINK_N) { o->type = O_NONE; break; }
             o->spr = o->hp ? spr_cruiser_sink[k] : spr_ship_sink[k];
             if ((o->t & 7) == 0 && k < SINK_N - 2) {
@@ -1957,12 +2008,13 @@ COLD static void update_objects(void)
                 short k;
                 for (k = 0; k < MAXOBJ; k++) {
                     obj_t *e = &objs[k];
-                    if ((!is_enemy(e->type) && e->type != O_CHUTE && e->type != O_WHALE) || e->type == O_BUNKER) continue;
+                    if ((!is_enemy(e->type) && e->type != O_CHUTE && e->type != O_WHALE && e->type != O_MISSILE && e->type != O_CIVIL) || e->type == O_BUNKER) continue;
                     if (e->type == O_CHUTE && e->fx) continue;   /* gelandete Piloten nicht */
                     if (e->type == O_SUB && e->vy > 6) continue;  /* getaucht: unverwundbar */
-                    if (overlap(o->x, o->y, 6, 2, e->x, e->y, e->w, e->h)) {
+                    if (e->type == O_MISSILE || e->type == O_GMISSILE ? overlap(o->x - 12, o->y - 2, 20, 6, e->x, e->y, e->w, e->h) : overlap(o->x, o->y, 6, 2, e->x, e->y, e->w, e->h)) {
                         o->type = O_NONE;
                         if (e->type == O_WHALE) { whale_hit(e); break; }
+                        if (e->type == O_CIVIL) { civ_hit(e); break; }
                         if (e->type == O_CHUTE) {
                             obj_t *st = new_obj(O_STAR, e->x + 2, e->y + 4);
                             if (st) st->t = 8;
@@ -1987,6 +2039,10 @@ COLD static void update_objects(void)
                 for (k = 0; k < MAXOBJ; k++) {
                     obj_t *e = &objs[k];
                     if ((e->type == O_JET || e->type == O_HELI) && overlap(o->x, o->y, o->w, o->h, e->x, e->y, e->w, e->h)) {
+                        o->type = O_NONE; kill_obj(e); hud_dirty = 2; break;
+                    }
+                    /* feindliche Raketen: etwas groesseres Fenster, sie sind schnell und duenn */
+                    if ((e->type == O_MISSILE || e->type == O_GMISSILE) && overlap(o->x - 3, o->y - 4, o->w + 6, o->h + 8, e->x, e->y, e->w, e->h)) {
                         o->type = O_NONE; kill_obj(e); hud_dirty = 2; break;
                     }
                 }
@@ -2026,6 +2082,7 @@ COLD static void update_objects(void)
                 }
                 for (k = 0; k < MAXOBJ; k++) {   /* gelandete Piloten (zu Fuss oder im Boot) */
                     obj_t *e = &objs[k];
+                    if (e->type == O_CIVIL && bx > e->x - 10 && bx < e->x + e->w + 10) { civ_hit(e); continue; }
                     if (e->type == O_CHUTE && e->fx && bx > e->x - 8 && bx < e->x + e->w + 8) {
                         explode_at(e->x + e->w / 2 - 8, e->y - 8, 0);
                         e->type = O_NONE; score += 100; hud_dirty = 2;
