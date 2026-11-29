@@ -1,4 +1,4 @@
-HARRIER STRIKE 0.14
+HARRIER STRIKE 0.15
 
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
@@ -36,3 +36,4 @@ Durchfliegen, gelandete Piloten laufen nach links davon.
 Neu in 0.13: Tempo wieder in vier Stufen wie bis 0.11 (stufenloses Tempo
 ruckelte), Banderole im Titel mit 20 Grad Neigung.
 Neu in 0.14: Rahmen flackert beim Abschuss, Banderole etwas weiter links.
+Neu in 0.15: eigenes 80er-Schild "NS" (Nebelsoft) auf der Tankstelle.

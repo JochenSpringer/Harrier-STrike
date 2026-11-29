@@ -392,10 +392,20 @@ for y in range(13):
     sign = "bbbbbb" if y in (0,2) else ("b9999b" if y==1 else ("..8..." if y<5 else "......"))
     row = t + "..." + t + pump + hh
     dep.append(row)
-dep[0]=dep[0][:26]+"bbbbbb"; dep[1]=dep[1][:26]+"b9999b"; dep[2]=dep[2][:26]+"bbbbbb"; dep[3]=dep[3][:29]+"8"+dep[3][30:]
-dep[4]=dep[4][:29]+"8"+dep[4][30:]
+# eigenes Schild im 80er-Stil (Nebelsoft "NS", gruen auf gelb), auf einem Mast ueber dem Haeuschen
+N=["1001","1101","1011","1001","1001"]; SS=["111","100","111","001","111"]
+sign=["444444444444","4cccccccccc4"]
+for y in range(5):
+    inner="c"+N[y].replace('1','4').replace('0','c')+"c"+SS[y].replace('1','4').replace('0','c')
+    sign.append("4"+inner+"c4")
+sign+=["4cccccccccc4","444444444444"]
 dep=[r.ljust(35,".") for r in dep]
-dep.append("8"*35)
+for y in range(4):   # alten Schildmast/Schild entfernen
+    dep[y]=dep[y][:24]+"..........."
+top=[]
+for r in sign: top.append("."*24+r)
+for y in range(3): top.append("."*29+"8"+"."*6)
+dep=[r.ljust(36,".") for r in top]+[r.ljust(36,".") for r in dep[2:]]
 S['depot']=dep
 
 # Wasserfontaene (Bombe ins Meer), 4 Phasen, Unterkante = Wasserlinie

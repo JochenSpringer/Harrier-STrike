@@ -1,7 +1,7 @@
 /* Harrier Strike ST - ein eigenes horizontal scrollendes Flugspiel fuer den Atari ST
  * (ST-Low 320x200, 16 Farben, TOS 1.04 / EmuTOS). Freistehendes C fuer m68k-gcc. */
 #include "gfx.h"
-#define HS_VERSION "0.14"
+#define HS_VERSION "0.15"
 #define PERFWIN 31
 #ifdef TESTKEYS
 #define CHUTE_ODDS 1
