@@ -1,11 +1,11 @@
-HARRIER STRIKE 1.2
+HARRIER STRIKE 1.3
 
 Benoetigt einen ST mit mindestens 1 MB RAM (z. B. 1040 ST).
 Start: HARRIER.PRG doppelklicken (Farbmonitor; schaltet selbst
 auf niedrige Aufloesung und beim Ende zurueck).
 Steuerung: Joystick (Port 1 oder 0) oder Cursortasten,
 Rechts/Links = Tempo, bei Tempo 0 Links = rueckwaerts,
-Feuer/Space = Kanone, Feuer+Runter oder B/Alt = Bombe,
+Feuer/Control = Kanone, Feuer 2/Space/B/Alt = Bombe,
 P = Pause, M = Musik an/aus (Titel), Esc = Ende.
 Bestenliste wird beim Beenden in HARRIER.HI gespeichert.
 Quelltext im Ordner QUELLE (C und 68000-Assembler).
@@ -55,6 +55,13 @@ Neu in 1.0: Bombenkrater bei Fehlwuerfen, LEVEL statt STUFE in der
 Anzeige, Sonar-Ping bei U-Booten, Walgesang beim Auftauchen der Wale.
 Neu in 1.0.1: braucht jetzt 1 MB RAM. Dafuer Samples wieder mit voller
 Abtastrate und sinkende Schiffe in 14 Phasen.
+Neu in 1.3: Feste Spielzeit, dadurch bei Nacht und Nebel gleich schnell
+wie am Tag. Bombe auf Feuer 2 (bzw. Space, B, Alternate), Kanone auf Feuer
+oder Control. Level 8: Seeschlacht vor dem eigenen Traeger. Level 12:
+feindlicher Traeger, der vor der Landung versenkt werden muss, mit zwei
+befreundeten Harriern. Level 15: beides, schwerer. Diese Level immer am
+Tag ohne Nebel. U-Boot 1000 Punkte. Eine Kneipe heisst jetzt BAR.
+
 Neu in 1.2: Bei Nebel gleiches Tempo wie bei klarem Wetter (Zeitausgleich).
 Feindliche Jets feuern Raketen. U-Boot-Raketen steigen erst senkrecht und
 fliegen dann gerade auf den Harrier zu (ausweichen moeglich). Nachts bringt

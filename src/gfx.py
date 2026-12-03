@@ -631,7 +631,7 @@ def grid(w,h,c='.'): return [[c]*w for _ in range(h)]
 NEON={'C':[".bb","b..","b..","b..",".bb"],'L':["b..","b..","b..","b..","bbb"],'U':["b.b","b.b","b.b","b.b","bbb"],
  'B':["bb.","b.b","bb.","b.b","bb."],'D':["bb.","b.b","b.b","b.b","bb."],'I':["bbb",".b.",".b.",".b.","bbb"],
  'S':[".bb","b..",".b.","..b","bb."],'O':[".b.","b.b","b.b","b.b",".b."],'R':["bb.","b.b","bb.","b.b","b.b"],
- 'E':["bbb","b..","bb.","b..","bbb"]}
+ 'E':["bbb","b..","bb.","b..","bbb"],'A':[".b.","b.b","bbb","b.b","b.b"]}
 def pub(on,word):
     w,h=32,26; g=grid(w,h,'7')
     for x in range(w): g[0][x]='8'; g[1][x]='6'; g[2][x]='6'; g[h-1][x]='8'
@@ -656,7 +656,7 @@ def pub(on,word):
         for x in range(14,18): g[y][x]='a'
     g[16][15]='b'; g[16][16]='b'
     return rows(g)
-for i,wd in enumerate(("CLUB","DISCO","BORDELL")):
+for i,wd in enumerate(("CLUB","DISCO","BORDELL","BAR")):
     S['pub%d_on'%i]=pub(1,wd); S['pub%d_off'%i]=pub(0,wd)
 def warehouse():
     w,h=32,20; g=grid(w,h,'d')
@@ -821,6 +821,45 @@ S['tank_r'] = flip(S['tank'])
 S['tank1_r'] = flip(S['tank1'])
 S['jeep_r'] = flip(S['jeep'])
 S['jeep1_r'] = flip(S['jeep1'])
+# befreundete Harrier (Begleiter, dunklere Lackierung wie die geparkten)
+S['ally_r'] = S['harrier_p']
+S['ally_l'] = flip(S['harrier_p'])
+# feindlicher Traeger (eigene Gestaltung): olivgrauer Rumpf, Insel vorn links, gelbe Decksmarkierung,
+# drei geparkte Jets; Fassung 1 beschaedigt (Brandflecken, ein Jet fehlt)
+def ecar(dmg):
+    w,h=160,24; g=grid(w,h)
+    # Insel
+    for y in range(4,13):
+        for x in range(22,38): g[y][x]='e'
+    for x in range(22,38): g[4][x]='8'
+    for x in range(24,36,3): g[7][x]='a'; g[7][x+1]='a'
+    for y in range(0,4): g[y][29]='8'
+    for x in range(26,33): g[1][x]='d'
+    g[0][28]='b'; g[0][30]='b'
+    # Deck
+    for x in range(2,158): g[13][x]='8'
+    for x in range(2,158): g[14][x]='d'; g[15][x]='d'
+    for x in range(44,150,8):
+        for k in range(4): g[14][x+k]='c'
+    # Rumpf, Bug links schraeg, Heck rechts gerade
+    for y in range(16,h):
+        k=y-16
+        for x in range(6+k*2,156-k):
+            g[y][x]='e' if y<21 else '8'
+        if y==18:
+            for x in range(6+k*2,156-k): g[y][x]='b'
+    # geparkte Jets (Mini-Silhouetten)
+    jets=(60,96,128) if not dmg else (60,128)
+    for jx in jets:
+        for x in range(jx,jx+14): g[12][x]='e'
+        g[11][jx+11]='e'; g[10][jx+12]='e'; g[11][jx+2]='e'; g[12][jx]='8'
+    if dmg:
+        for (x,y) in ((70,14),(100,14),(101,15),(140,17),(30,9),(31,10),(88,19),(120,15)):
+            g[y][x]='a'; g[y][x+1]='a'
+            if y>0: g[y-1][x]='b'
+    return rows(g)
+S['ecar']=ecar(0)
+S['ecar_d']=ecar(1)
 
 out=['/* automatisch erzeugt von gfx.py */']
 for name,rows in S.items():

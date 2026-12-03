@@ -1,14 +1,14 @@
-# Harrier STrike – Version 1.2
+# Harrier STrike – Version 1.3
 
 Ein eigenes, horizontal scrollendes Flugspiel für den Atari ST (ST-Low 320×200, 16 Farben).
 Du startest mit einem Harrier-Senkrechtstarter vom Flugzeugträger, fliegst über Meer, Küste,
 Wälder, Gebirge und eine feindliche Stellung und landest am Ende auf dem zweiten Träger.
 
 ## Dateien
-- `HARRIER.PRG` – das Programm (119 KB, braucht ca. 425 KB freien Speicher, also einen ST mit **1 MB RAM**, z. B. 1040 ST)
+- `HARRIER.PRG` – das Programm (128 KB, braucht ca. 425 KB freien Speicher, also einen ST mit **1 MB RAM**, z. B. 1040 ST)
 - `HARRIER.ST` – Disketten-Image 720 KB (doppelseitig) mit `HARRIER.PRG`, `LIESMICH.TXT` und dem Quelltext im Ordner `QUELLE` (Atari-Zeilenenden CR/LF)
 - `quelltext/` – kompletter Quelltext: `main.c` (Spiel), `sys.s` (68000-Assembler: Start, Interrupts, Grafik, Tonzugriff), `gfx.py`/`gfx.h` (Grafiken), `music.py`/`music.h` (Titelmusik), `horn.py`/`horn.h` (Nebelhorn-Sample), `link.ld`, `mkprg.py` (PRG-Erzeugung), `build.sh`
-- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`, `screenshot-scheinwerfer.png`, `screenshot-blitz-tankstelle.png`, `screenshot-hafen.png`, `screenshot-hafen-zivilist.png`, `screenshot-mettbroetchen.png`, `screenshot-kaffee.png`, `screenshot-jet-rakete.png`, `screenshot-uboot-rakete.png`
+- `screenshot-titel.png`, `screenshot-spiel.png`, `screenshot-zerstoerer.png`, `screenshot-schiff-sinkt.png`, `screenshot-gewitter.png`, `screenshot-traeger.png`, `screenshot-bruecke-stuerzt.png`, `screenshot-traeger-getroffen.png`, `screenshot-zerstoerer-beschaedigt.png`, `screenshot-stadt.png`, `screenshot-nacht.png`, `screenshot-nebel.png`, `screenshot-bestenliste.png`, `screenshot-landebahn.png`, `screenshot-tankstelle-zerstoert.png`, `screenshot-hochhaus-beschaedigt.png`, `screenshot-wal.png`, `screenshot-fontaene.png`, `screenshot-palast.png`, `screenshot-palast-beschaedigt.png`, `screenshot-burg.png`, `screenshot-burg-beschaedigt.png`, `screenshot-tankstelle.png`, `screenshot-uboot.png`, `screenshot-traeger-flak.png`, `screenshot-schlauchboot.png`, `screenshot-pilot-bruecke.png`, `screenshot-scheinwerfer.png`, `screenshot-blitz-tankstelle.png`, `screenshot-hafen.png`, `screenshot-hafen-zivilist.png`, `screenshot-mettbroetchen.png`, `screenshot-kaffee.png`, `screenshot-jet-rakete.png`, `screenshot-uboot-rakete.png`, `screenshot-seeschlacht.png`, `screenshot-feindtraeger.png`, `screenshot-feindtraeger-versenkt.png`
 - `titelmusik.mp3` – Aufnahme der Titelmusik aus dem Emulator
 - `fluggeraeusch.mp3`, `nebelhorn-im-spiel.mp3` – Aufnahmen des neuen Triebwerksgeräuschs und des Nebelhorns aus dem Emulator
 
@@ -20,8 +20,8 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 |---|---|---|
 | hoch / runter | Cursor ↑ / ↓ | steigen / sinken |
 | rechts / links | Cursor → / ← | Tempo: rückwärts, Schweben, Reiseflug, Vollgas (links bei Tempo 0 = rückwärts) |
-| Feuer | Space | Bordkanone |
-| Feuer + runter | B oder Alternate | Bombe |
+| Feuer (1) | Control | Bordkanone |
+| Feuer 2 | Space, B oder Alternate | Bombe |
 | – | P | Pause |
 | – | M | Titelmusik an/aus (auf dem Titelbild) |
 | – | Esc | Ende / zurück zum Titel |
@@ -33,6 +33,17 @@ auch wenn der Desktop in mittlerer Auflösung läuft, und stellt beim Beenden (E
 - Ungefähr in der Mitte liegt eine eigene Basis mit rot-weißer Landebahn und links davon einer Tankstelle: langsam (Tempo „>“ oder „--“) auf der Bahn aufsetzen, dann wird aufgetankt und aufmunitioniert. Mit „hoch“ wieder starten. Wer die Tankstelle vorher zerbombt, bekommt dort keinen Sprit mehr.
 - Ziel: auf dem Deck des zweiten Trägers (vor der Brücke) landen. Bonus für Resttreibstoff und Bomben, danach beginnt die nächste, schwierigere Stufe.
 - 5 Leben. Nach einem Absturz geht es kurz unverwundbar an derselben Stelle weiter.
+
+## Neu in 1.3
+- **Gleiches Tempo bei Nacht und Nebel:** Das Spiel rechnet jetzt in fester Spielzeit statt „ein Schritt je Bild“. Dauert ein Bild länger (Nebel, Nacht, viel los), werden einfach mehrere Spielschritte gerechnet. Damit laufen Harrier, Gegner, Raketen und Steigen/Sinken überall gleich schnell. Gemessen in Hatari, 8 Sekunden Vollgas: klar 600 Pixel, Nacht mit Nebel 604.
+- **Bombe auf Feuer 2:** Bordkanone mit Feuer (Tastatur: Control), Bombe mit Feuer 2. Hatari meldet die zweite Taste eines Gamepads als Leertaste, deshalb wirft auch Space die Bombe (ebenso B und Alternate). „Feuer + runter“ wirft keine Bombe mehr.
+- **Level 8 – Seeschlacht:** Vor dem eigenen Träger liegt eine feindliche Flotte und beschießt ihn. Treffer beschädigen den Träger (Rauch, Krater im Deck); erst wenn er sehr oft getroffen wird, sinkt er. Wer die Schiffe versenkt, schützt den Träger.
+- **Level 12 – feindlicher Träger:** Vor dem eigenen Träger liegt ein feindlicher Träger, von dem laufend Jets starten. Landen kann man erst, wenn er versenkt ist (Bomben zählen doppelt, Kanonentreffer wenig; +5000 Punkte). Zwei befreundete Harrier starten vom eigenen Träger und jagen die Jets; sie halten einen Treffer aus und können abgeschossen werden.
+- **Level 15 – beides:** Seeschlacht und feindlicher Träger zusammen, mit mehr Schiffen, robusterem Träger und mehr Jets.
+- Level 8, 12 und 15 sind immer Tagesflüge ohne Nebel.
+- **U-Boot-Abschuss: 1000 Punkte.**
+- **BAR:** Im Rotlichtviertel heißt eine der Kneipen jetzt „BAR“ (CLUB, DISCO, BORDELL, BAR).
+- Ab Level 10 zeigt die Anzeige oben die Levelnummer zweistellig (bisher blieb sie bei 9 stehen).
 
 ## Neu in 1.2
 - **Volles Tempo auch bei Nebel:** Das Spiel misst jetzt, wie lange jedes Bild braucht, und gleicht die Fluggeschwindigkeit danach aus. Gemessen in Hatari über 8 Sekunden Vollgas: klar 624 Pixel, Nebel 611, Nacht mit Nebel 652. Der Harrier ist bei Nebel also so schnell wie bei klarem Wetter.
